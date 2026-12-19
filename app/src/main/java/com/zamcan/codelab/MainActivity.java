@@ -513,7 +513,7 @@ public final class MainActivity extends Activity {
             LessonScript.Lesson[] lessons=LessonScript.lessons(cpp);
             int index=Math.max(0,Math.min(lessons.length-1,preferences.getInt(courseKey()+":resume",0)));
             section("CONTINUE LEARNING");
-            row(content,String.valueOf(index+1),lessons[index].title,track+" foundations",true,()->lesson(index));
+            row(content,String.valueOf(index+1),lessons[index].title,track+" foundations · Resume your saved lesson",true,()->lesson(index));
             courseMeter(content,completed(),lessons.length);
         }else{
             section("FIRST LESSON");
