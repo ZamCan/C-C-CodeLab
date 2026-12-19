@@ -30,6 +30,23 @@ async function compileProject(request, readBuffer, emit) {
   emit({type:'phase', phase:'compile'});
   await api.ready;
   for (const [name, text] of Object.entries(files)) api.memfs.addFile(name, text);
+  // The teaching sysroot substitutes a printf stub for <iostream> to limit
+  // AST dumps. For object builds use the streams in the linked libc++.
+  if (units.some(name => name.endsWith('.cpp'))) {
+    api.memfs.addFile('iostream', `#pragma once
+#include <ios>
+#include <istream>
+#include <ostream>
+#include <streambuf>
+#include <string>
+_LIBCPP_BEGIN_NAMESPACE_STD
+extern istream cin;
+extern ostream cout;
+extern ostream cerr;
+extern ostream clog;
+_LIBCPP_END_NAMESPACE_STD
+`);
+  }
   const clang = await api.getModule(api.clangFilename);
   const objects = [];
   for (const name of units) {

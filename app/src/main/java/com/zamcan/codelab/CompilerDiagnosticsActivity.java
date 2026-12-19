@@ -23,6 +23,7 @@ public final class CompilerDiagnosticsActivity extends Activity {
     private final String[][] cases={
         {"C input / output","main.c","#include <stdio.h>\nint main(void){int n;if(scanf(\"%d\",&n)!=1)return 2;printf(\"%d\",n*2);}","21\n","42","", "0"},
         {"C++ containers","main.cpp","#include <iostream>\n#include <vector>\n#include <algorithm>\nint main(){std::vector<int> v{3,1,2};std::sort(v.begin(),v.end());std::cout<<v.front();}","","1","","0"},
+        {"C++ streams","main.cpp","#include <iostream>\n#include <iomanip>\n#include <string>\nint main(){std::string name,word;double n;if(!std::getline(std::cin,name)||!(std::cin>>word>>n))return 2;std::cout<<name<<'|'<<word<<'|'<<std::fixed<<std::setprecision(2)<<n;std::cerr<<\"checked\";}","Amina Ali\nHabari 7.5\n","Amina Ali|Habari|7.50","checked","0"},
         {"Separate stderr","main.c","#include <stdio.h>\nint main(void){fputs(\"out\",stdout);fputs(\"err\",stderr);}","","out","err","0"},
         {"Exit status","main.c","int main(void){return 7;}","","","","7"},
         {"Syntax rejection","main.c","int main(void){return missing_symbol;}","","","","compile-error"},
