@@ -344,7 +344,7 @@ public final class MainActivity extends Activity {
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),0,dp(8),0);
         if(!"home".equals(name)){
             Button back=compactButton("‹",this::onBackPressed);back.setTextSize(28);back.setContentDescription("Back");
-            bar.addView(back,new LinearLayout.LayoutParams(dp(46),dp(46)));
+            bar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         } else {
             ImageView mark=new ImageView(this);
             mark.setImageResource(R.drawable.ic_codelab_brand);
@@ -400,7 +400,7 @@ public final class MainActivity extends Activity {
         setting("About CodeLab",this::status);
         setting("Academic references",this::academicReferences);
         setting("Certificate preview",this::sampleCertificate);
-        setting("Test advertising",this::advertisingSettings);
+        if((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0) setting("Test advertising",this::advertisingSettings);
     }
 
     private void setting(String text,Runnable open) {
@@ -502,16 +502,22 @@ public final class MainActivity extends Activity {
         shell("home","","","");
         boolean introduced=preferences.getBoolean("intro_checkpoint_v1",false);
         String track=cpp?"C++":"C";
-        title(content,"Your workspace",30);
-        destination("Compiler","Write and run a C or C++ program","›_",this::studio);
-        destination("Learn C/C++","Explore lessons, examples and projects","◇",this::academy);
-
-        title(content,introduced?"Continue learning":"First lesson",20);
+        TextView heading=label("Your workspace",28,INK);
+        heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        heading.setLetterSpacing(-.035f);
+        heading.setPadding(0,dp(6),0,dp(18));
+        content.addView(heading);
+        destination("Compiler","Write and run code",true,this::studio);
+        destination("Learn C/C++","Lessons and projects",false,this::academy);
         if(introduced){
-            int index=preferences.getInt(courseKey()+":resume",0);
-            row(content,"↗",track+" foundations","Resume your saved lesson",true,()->lesson(index));
+            LessonScript.Lesson[] lessons=LessonScript.lessons(cpp);
+            int index=Math.max(0,Math.min(lessons.length-1,preferences.getInt(courseKey()+":resume",0)));
+            section("CONTINUE LEARNING");
+            row(content,String.valueOf(index+1),lessons[index].title,track+" foundations",true,()->lesson(index));
+            courseMeter(content,completed(),lessons.length);
         }else{
-            row(content,"↗","How does a program work?","Meet C and C++ in the introduction",true,this::programmingIntroduction);
+            section("FIRST LESSON");
+            row(content,"01","How does a program work?","Start the introduction",true,this::programmingIntroduction);
         }
     }
 
@@ -530,23 +536,34 @@ public final class MainActivity extends Activity {
         body(content,"Sample layout only. Issued awards include the learner’s verified result, date and certificate ID.");
     }
     /** One of the two primary home destinations: a large, quiet, native surface. */
-    private void destination(String heading,String subtitle,String glyph,Runnable open) {
-        LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.HORIZONTAL);tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPadding(dp(18),dp(16),dp(16),dp(16));tile.setMinimumHeight(dp(92));
-        tile.setElevation(dp(3));tile.setClickable(true);tile.setFocusable(true);
+    private void destination(String heading,String subtitle,boolean terminal,Runnable open) {
+        LinearLayout tile=new LinearLayout(this);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(dp(18),dp(12),dp(12),dp(12));
+        tile.setMinimumHeight(dp(114));
+        tile.setFocusable(true);
         tile.setContentDescription(heading+". "+subtitle);
-        LinearLayout badge=new LinearLayout(this);badge.setGravity(Gravity.CENTER);badge.setBackground(iconBadge());
-        TextView icon=label(glyph,20,MINT);icon.setGravity(Gravity.CENTER);icon.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);
-        badge.addView(icon,new LinearLayout.LayoutParams(-2,-2));
-        tile.addView(badge,new LinearLayout.LayoutParams(dp(52),dp(52)));
-        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);copy.setPadding(dp(16),0,dp(8),0);
-        TextView title=label(heading,19,INK);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));copy.addView(title);
-        copy.addView(label(subtitle,14,MUTED));
+        int[] colors=terminal
+            ? (light?new int[]{0xffd9f7ef,0xffb6ecdc}:new int[]{0xff133332,0xff194641})
+            : (light?new int[]{0xffeee8ff,0xffdfd3ff}:new int[]{0xff2c2246,0xff403061});
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(1),light?0x14231d41:0x20ffffff);
+        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x22132430:0x30ffffff),bg,null));
+        LinearLayout copy=new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        TextView title=label(heading,21,INK);
+        title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        title.setLetterSpacing(-.025f);
+        copy.addView(title);
+        copy.addView(label(subtitle,14,light?0xff39455a:0xffe1e5f3));
         tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        TextView arrow=label("›",26,MINT);tile.addView(arrow,new LinearLayout.LayoutParams(dp(20),-2));
-        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x1a2f5fe8:0x33a8c6ff),glass(true),null));
+        int size=dp(getResources().getConfiguration().screenWidthDp<360?68:90);
+        tile.addView(new StudioArt(this,terminal),new LinearLayout.LayoutParams(size,size));
         tile.setOnClickListener(v->open.run());
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(14);content.addView(tile,params);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+        params.bottomMargin=dp(12);
+        content.addView(tile,params);
     }
     private GradientDrawable iconBadge() {
         GradientDrawable badge=new GradientDrawable();badge.setCornerRadius(dp(12));
@@ -743,10 +760,10 @@ public final class MainActivity extends Activity {
             if(!scratch){message("Language follows the file","Create or open a .c or .cpp file to choose the language. The scratch buffer can switch freely.");return;}
             filename=filename.endsWith(".cpp")?"main.c":"main.cpp";scratchFile=filename;editor.setSourceName(filename);fileName.setText(filename);languageRef[0].setText(filename.endsWith(".cpp")?"C++17":"C17");
             preferences.edit().putString("scratch_file",filename).apply();
-        });fileRow.addView(languageRef[0],new LinearLayout.LayoutParams(dp(76),dp(38)));editorPane.addView(fileRow);
+        });fileRow.addView(languageRef[0],new LinearLayout.LayoutParams(dp(76),dp(48)));editorPane.addView(fileRow);
         LinearLayout meta=new LinearLayout(this);meta.setGravity(Gravity.CENTER_VERTICAL);
-        meta.addView(label(scratch?"SCRATCH  ·  FREE BUFFER":"PROJECT  ·  "+project,11,MINT),new LinearLayout.LayoutParams(0,-2,1));
-        saveStatus=label(scratch?"Not saved as a file":"Saved on this device",11,MUTED);meta.addView(saveStatus);editorPane.addView(meta);
+        meta.addView(label(scratch?"DRAFT":"PROJECT  ·  "+project,11,MINT),new LinearLayout.LayoutParams(0,-2,1));
+        saveStatus=label(scratch?"Local draft":"Saved on this device",11,MUTED);meta.addView(saveStatus);editorPane.addView(meta);
         editorState=label("Preparing the compiler…",12,MINT);editorState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);editorPane.addView(editorState);
 
         HorizontalScrollView tools=new HorizontalScrollView(this);tools.setHorizontalScrollBarEnabled(false);
@@ -771,20 +788,20 @@ public final class MainActivity extends Activity {
 
         LinearLayout editorCard=new LinearLayout(this);editorCard.setOrientation(LinearLayout.VERTICAL);editorCard.setPadding(dp(2),dp(2),dp(2),dp(2));
         GradientDrawable editorBackground=new GradientDrawable();editorBackground.setColor(light?0xfff7f9ff:0xff0d172b);editorBackground.setCornerRadius(dp(16));editorBackground.setStroke(dp(1),light?0x225b78a8:0x336f9cdd);editorCard.setBackground(editorBackground);
-        editor=new CodeEditor(this,light);editor.setTextColor(INK);editor.setTextSize(preferences.getInt("font",15));editor.setTypeface(Typeface.MONOSPACE);editor.setGravity(Gravity.TOP|Gravity.START);editor.setPadding(dp(56),dp(12),dp(10),dp(12));editor.setBackgroundColor(Color.TRANSPARENT);editor.setMinLines(6);editor.setHorizontallyScrolling(true);editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ProjectStore.MAX_BYTES)});editor.setContentDescription("Source code editor for "+filename);editor.setHint("Start typing C or C++…");editor.setHintTextColor(light?0x667080a0:0x66a9bdd8);editor.setText(source);editor.setLineSpacing(dp(2),1f);
+        editor=new CodeEditor(this,light);editor.setTextColor(INK);editor.setTextSize(preferences.getInt("font",15));editor.setTypeface(Typeface.MONOSPACE);editor.setGravity(Gravity.TOP|Gravity.START);editor.setPadding(dp(56),dp(12),dp(10),dp(12));editor.setBackgroundColor(Color.TRANSPARENT);editor.setMinLines(6);editor.setHorizontallyScrolling(true);editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ProjectStore.MAX_BYTES)});editor.setContentDescription("Source code editor for "+filename);editor.setHint("Start typing C or C++…");editor.setHintTextColor(light?0xff52617a:0xff94a5bf);editor.setText(source);editor.setLineSpacing(dp(2),1f);
         editor.setSourceName(filename);
         editorPane.addView(editor.assistanceBar());
         editorCard.addView(editor,new LinearLayout.LayoutParams(-1,0,1));editorPane.addView(editorCard,new LinearLayout.LayoutParams(-1,0,1));
         highlight(editor.getText());
-        editor.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){}public void afterTextChanged(Editable s){if(highlighting)return;dirty=true;saveStatus.setText(scratch?"Scratch · saving locally":getString(R.string.saving));handler.removeCallbacks(autosave);handler.postDelayed(autosave,700);highlight(s);}});
+        editor.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){}public void afterTextChanged(Editable s){if(highlighting)return;dirty=true;saveStatus.setText(scratch?"Saving draft…":getString(R.string.saving));handler.removeCallbacks(autosave);handler.postDelayed(autosave,700);highlight(s);}});
 
-        stdinInput=new EditText(this);stdinInput.setTextColor(INK);stdinInput.setHintTextColor(MUTED);stdinInput.setHint("Program input (stdin, optional)");stdinInput.setContentDescription("Program standard input");stdinInput.setMinLines(1);stdinInput.setMaxLines(3);stdinInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(65536)});stdinInput.setBackground(glass(false));stdinInput.setPadding(dp(12),dp(6),dp(12),dp(6));
+        stdinInput=new EditText(this);stdinInput.setTextColor(INK);stdinInput.setHintTextColor(MUTED);stdinInput.setHint("Input (optional)");stdinInput.setContentDescription("Program standard input");stdinInput.setTextSize(15);stdinInput.setMinLines(1);stdinInput.setMaxLines(3);stdinInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(65536)});stdinInput.setBackground(glass(false));stdinInput.setPadding(dp(12),dp(6),dp(12),dp(6));
         editorPane.addView(stdinInput,new LinearLayout.LayoutParams(-1,dp(46)));
         if(!scratch){buildAll=new CheckBox(this);buildAll.setText("Build all project files");buildAll.setTextColor(MUTED);buildAll.setTextSize(12);editorPane.addView(buildAll);}else buildAll=null;
         LinearLayout runRow=new LinearLayout(this);runRow.setPadding(0,dp(4),0,0);
-        Button files=compactButton("Files / Project",this::filesMenu);runRow.addView(files,new LinearLayout.LayoutParams(0,dp(50),1));
-        runButton=new Button(this);runButton.setText("Run");runButton.setAllCaps(false);runButton.setTextSize(16);runButton.setTextColor(Color.WHITE);runButton.setEnabled(false);
-        GradientDrawable runBackground=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff168e7a,0xff35c6a2});runBackground.setCornerRadius(dp(15));runButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff),runBackground,null));
+        Button files=compactButton("Files",this::filesMenu);runRow.addView(files,new LinearLayout.LayoutParams(0,dp(50),1));
+        runButton=new Button(this);runButton.setText("Run");runButton.setAllCaps(false);runButton.setTextSize(16);runButton.setTextColor(Color.WHITE);runButton.setEnabled(false);runButton.setAlpha(.6f);
+        GradientDrawable runBackground=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff106c60,0xff09685b});runBackground.setCornerRadius(dp(15));runButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff),runBackground,null));
         LinearLayout.LayoutParams runParams=new LinearLayout.LayoutParams(0,dp(50),2);runParams.setMarginStart(dp(8));runRow.addView(runButton,runParams);editorPane.addView(runRow);
 
         outputPane=new LinearLayout(this);outputPane.setOrientation(LinearLayout.VERTICAL);outputPane.setPadding(dp(14),dp(2),dp(14),dp(10));outputPane.setVisibility(View.GONE);
@@ -823,7 +840,12 @@ public final class MainActivity extends Activity {
         key.setTypeface(Typeface.MONOSPACE);
         key.setContentDescription(description);
         key.setTooltipText(description);
-        row.addView(key,new LinearLayout.LayoutParams(-2,dp(48)));
+        key.setTextSize(16);
+        key.setTextColor(INK);
+        key.setBackground(Design.pressable(this,Design.fill(this,light?0xffedeaf7:0xff261e36,10),0x447c66bc));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,dp(48));
+        params.setMarginEnd(dp(5));
+        row.addView(key,params);
     }
     private Button compactButton(String text,Runnable action) {
         Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(light?0xff0e6e62:0xffb9f4e8);b.setMinHeight(dp(40));b.setPadding(dp(10),0,dp(10),0);
@@ -833,7 +855,7 @@ public final class MainActivity extends Activity {
     private TextView outputText(){TextView t=label("",13,INK);t.setTypeface(Typeface.MONOSPACE);t.setTextIsSelectable(true);t.setPadding(0,dp(2),0,dp(8));return t;}
     private void setCompilerState(String text,boolean ready) {
         if(editorState!=null)editorState.setText(text);if(outputState!=null)outputState.setText(text);
-        if(runButton!=null)runButton.setEnabled(ready);if(runAgainButton!=null)runAgainButton.setEnabled(ready);
+        if(runButton!=null){runButton.setEnabled(ready);runButton.setAlpha(ready?1f:.6f);}if(runAgainButton!=null)runAgainButton.setEnabled(ready);
     }
     private void textSizeDialog() {
         new AlertDialog.Builder(this).setTitle("Editor text size").setItems(new String[]{"14 sp","16 sp","18 sp","20 sp","24 sp"},(d,w)->{int size=new int[]{14,16,18,20,24}[w];preferences.edit().putInt("font",size).apply();if(editor!=null)editor.setTextSize(size);}).show();
@@ -1205,11 +1227,19 @@ public final class MainActivity extends Activity {
     }
 
     private void courseMeter(LinearLayout parent,int count,int total) {
-        ProgressBar meter=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        meter.setMax(total);
-        meter.setProgress(count);
-        meter.setProgressTintList(ColorStateList.valueOf(settings().contains("appearance_accent")?MINT:(light?0xff886100:0xffffbd39)));
-        meter.setProgressBackgroundTintList(ColorStateList.valueOf(light?0xffe8e2ed:0xff3a2b4c));
+        View meter=new View(this){
+            private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas){
+                if(total<1)return;
+                float step=getWidth()/(float)total;
+                float gap=Math.min(dp(4),step*.2f);
+                for(int i=0;i<total;i++){
+                    paint.setColor(i<count?MINT:(light?0xffded9ee:0xff493b5d));
+                    canvas.drawRoundRect(i*step,0,(i+1)*step-gap,getHeight(),dp(3),dp(3),paint);
+                }
+            }
+        };
+        meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         meter.setContentDescription(count+" of "+total+" lessons complete");
         LinearLayout.LayoutParams dims=new LinearLayout.LayoutParams(-1,dp(6));
         dims.topMargin=dp(12);
