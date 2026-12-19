@@ -1,0 +1,46 @@
+name: Unsigned release verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test release variant without signing credentials
+        run: bash gradlew --no-daemon --stacktrace --console=plain testReleaseUnitTest lintRelease assembleRelease bundleRelease
+      - name: Verify bundled compiler and engine in both formats
+        run: |
+          set -eu
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          aab=app/build/outputs/bundle/release/app-release.aab
+          python3 tools/verify_toolchain.py --apk "$apk"
+          for file in engine.js shared.js worker.js controller.js index.html empty.tar clang22-noeh lld22-noeh sysroot22.tar memfs; do
+            unzip -p "$apk" "assets/compiler/$file" > "$RUNNER_TEMP/apk.payload"
+            unzip -p "$aab" "base/assets/compiler/$file" > "$RUNNER_TEMP/bundle.payload"
+            cmp "$RUNNER_TEMP/apk.payload" "$RUNNER_TEMP/bundle.payload"
+            if [ -f "app/src/main/assets/compiler/$file" ]; then
+              cmp "$RUNNER_TEMP/apk.payload" "app/src/main/assets/compiler/$file"
+            fi
+          done
+          sha256sum "$apk" "$aab" > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-release-for-review
+          if-no-files-found: error
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
+            SHA256SUMS
