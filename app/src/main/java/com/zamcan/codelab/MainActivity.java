@@ -1267,6 +1267,7 @@ public final class MainActivity extends Activity {
             else if(nextLesson<0)nextLesson=i;
         }
         LinearLayout tile=panel(false);
+        tile.setPadding(dp(16),dp(11),dp(16),dp(10));
         LinearLayout top=new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge=label(language?"C++":"C",17,light?0xff5b3f9e:0xffd8c7ff);
@@ -1277,8 +1278,13 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setPadding(dp(12),0,0,0);
-        title(copy,language?"C++ foundations":"C foundations",19);
-        copy.addView(label(count+" of "+lessons.length+" complete",14,MUTED));
+        TextView name=label(language?"C++ foundations":"C foundations",18,INK);
+        name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        name.setPadding(0,0,0,dp(2));
+        copy.addView(name);
+        TextView fraction=label(count+" of "+lessons.length+" complete",14,MUTED);
+        fraction.setPadding(0,0,0,0);
+        copy.addView(fraction);
         top.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         top.addView(label("›",22,MUTED));
         tile.addView(top);

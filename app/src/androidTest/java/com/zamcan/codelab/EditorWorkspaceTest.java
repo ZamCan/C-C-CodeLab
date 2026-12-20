@@ -10,6 +10,9 @@ import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.view.View;
+import android.view.Choreographer;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import android.view.ViewGroup;
 import android.widget.Button;
 import androidx.test.core.app.ActivityScenario;
@@ -128,6 +131,19 @@ public final class EditorWorkspaceTest {
     }
 
     private static void capture(Instrumentation device, String name) throws IOException {
+        // The view hierarchy changes before the window compositor presents the frame.
+        CountDownLatch presented=new CountDownLatch(1);
+        device.runOnMainSync(() -> {
+            Choreographer frames=Choreographer.getInstance();
+            frames.postFrameCallback(first -> frames.postFrameCallback(second ->
+                    frames.postFrameCallback(third -> presented.countDown())));
+        });
+        try {
+            assertTrue("Timed out waiting for "+name, presented.await(5,TimeUnit.SECONDS));
+        } catch(InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while capturing "+name,interrupted);
+        }
         device.waitForIdleSync();
         Bitmap bitmap = device.getUiAutomation().takeScreenshot();
         assertNotNull("Emulator screenshot unavailable", bitmap);
