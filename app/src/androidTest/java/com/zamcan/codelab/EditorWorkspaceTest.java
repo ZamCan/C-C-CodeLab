@@ -41,6 +41,26 @@ public final class EditorWorkspaceTest {
                         && track.contentEquals(((android.widget.TextView)view).getText()));
             }
             capture(device, "courses");
+            Predicate<View> practice = view -> view instanceof Button && "Practice".contentEquals(((Button)view).getText());
+            scenario.onActivity(activity -> {
+                View root=activity.findViewById(android.R.id.content);
+                View tab=find(root,practice);
+                android.graphics.Rect bounds=new android.graphics.Rect();
+                assertTrue(tab.getGlobalVisibleRect(bounds));
+                assertEquals(tab.getHeight(),bounds.height());
+                assertTrue(tab.performClick());
+            });
+            awaitVisible(scenario, view -> practice.test(view) && view.isSelected());
+            capture(device, "practice");
+            scenario.onActivity(activity -> {
+                View root=activity.findViewById(android.R.id.content);
+                assertNotNull(find(root,v -> "Search courses and labs".contentEquals(String.valueOf(v.getContentDescription()))));
+                assertTrue(find(root,v -> String.valueOf(v.getContentDescription()).startsWith("Achievements.")).performClick());
+                int total=LessonScript.lessons(activity.getSharedPreferences("academy", Context.MODE_PRIVATE)
+                        .getBoolean("cpp",false)).length;
+                assertNotNull(find(root,v -> v instanceof android.widget.TextView
+                        && ((android.widget.TextView)v).getText().toString().endsWith(" / "+total)));
+            });
         }
     }
 
