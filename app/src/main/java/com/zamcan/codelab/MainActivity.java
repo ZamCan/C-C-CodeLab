@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /** Offline academy and source workspace. No fabricated compiler or certificate results. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends androidx.activity.ComponentActivity {
     /** CodeLab currently provides an English-only interface, independent of device language. */
     @Override protected void attachBaseContext(Context base) {
         android.content.res.Configuration config = new android.content.res.Configuration(base.getResources().getConfiguration());
@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
         if(light) {setTheme(R.style.AppThemeLight);INK=0xff172440;MUTED=0xff52617a;MINT=0xff664591;LILAC=0xff7250b5;}
         MINT=AppAppearance.color(AppAppearance.choice(getSharedPreferences("academy",MODE_PRIVATE)),light);
         super.onCreate(state);
+        getOnBackPressedDispatcher().addCallback(this, backNavigation);
         getWindow().setStatusBarColor(light?0xfffffbff:0xff100b19);
         getWindow().setNavigationBarColor(light?0xfff7f1fc:0xff1a1225);
         getWindow().getDecorView().setSystemUiVisibility(light?
@@ -259,29 +260,18 @@ public final class MainActivity extends Activity {
         super.onResume();
         if(account!=null)restoreVerifiedAccount();
     }
-    // Android 16 no longer calls Activity.onBackPressed for target 36.
-    // Let the system handle Back on the home screen, including predictive animations.
-    private Runnable removeBackCallback;
-
-    private void updateBackNavigation() {
-        if (Build.VERSION.SDK_INT < 33) return;
-        if ("home".equals(screen)) {
-            if (removeBackCallback != null) removeBackCallback.run();
-            removeBackCallback = null;
-        } else if (removeBackCallback == null) {
-            android.window.OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
-            android.window.OnBackInvokedCallback callback = this::navigateBack;
-            dispatcher.registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
-            removeBackCallback = () -> dispatcher.unregisterOnBackInvokedCallback(callback);
-        }
-    }
+    // AndroidX connects legacy Back and predictive gestures to the same screen logic.
+    // Leave the callback disabled on Home so Android can preview the exit animation.
+    private final androidx.activity.OnBackPressedCallback backNavigation =
+            new androidx.activity.OnBackPressedCallback(false) {
+                @Override public void handleOnBackPressed() { navigateBack(); }
+            };
 
     @Override public void setContentView(View view) {
         if(compiler!=null){compiler.close();compiler=null;}
         if(ads!=null)ads.detach();
         super.setContentView(view);
-        updateBackNavigation();
+        backNavigation.setEnabled(!"home".equals(screen));
         LearningFeedback.configureClicks(view,preferences==null||preferences.getBoolean("click_sounds",true));
     }
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -291,17 +281,12 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() { saveSource(false); super.onPause(); }
     @Override protected void onDestroy() {
-        if (removeBackCallback != null) removeBackCallback.run();
         if (compiler != null) compiler.close();
         if (learningSync != null) learningSync.cancel();
         handler.removeCallbacksAndMessages(null);
         if (ads != null) ads.destroy();
         if (progress != null) progress.close();
         super.onDestroy();
-    }
-    @Override public void onBackPressed() {
-        if ("home".equals(screen)) super.onBackPressed();
-        else navigateBack();
     }
     private void navigateBack() {
         if("editor".equals(screen)&&outputVisible){showOutput(false);return;}
@@ -379,7 +364,7 @@ public final class MainActivity extends Activity {
     private View topBar(String name) {
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),0,dp(8),0);
         if(!"home".equals(name)){
-            Button back=compactButton("‹",this::onBackPressed);back.setTextSize(28);back.setContentDescription("Back");
+            Button back=compactButton("‹",getOnBackPressedDispatcher()::onBackPressed);back.setTextSize(28);back.setContentDescription("Back");
             bar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         } else {
             ImageView mark=new ImageView(this);
