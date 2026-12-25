@@ -34,13 +34,14 @@ if(process.argv.includes('--curriculum')){
   cases.length=0;
   for(const language of ['c','cpp'])for(const file of fs.readdirSync(path.join(dir,language)).sort()){
     if(!/\.(c|cpp)$/.test(file))continue;
-    const source=fs.readFileSync(path.join(dir,language,file),'utf8');
+    // Match the LF fixtures from Git when Windows checks them out with CRLF.
+    const source=fs.readFileSync(path.join(dir,language,file),'utf8').replace(/\r\n/g,'\n');
     const match=/\/\*\s*expect:\n([\s\S]*?)\*\//.exec(source);
     if(!match)throw new Error('missing expect block: '+file);
     const expected=match[1].split('\n').map(line=>line.replace(/\s+$/,'')).join('\n').replace(/\n+$/,'');
     const stdinPath=path.join(dir,language,file.replace(/\.(c|cpp)$/,'.stdin'));
     cases.push({name:'lesson '+language+'/'+file,files:{[file]:source},
-      stdin:fs.existsSync(stdinPath)?fs.readFileSync(stdinPath,'utf8'):'',expected});
+      stdin:fs.existsSync(stdinPath)?fs.readFileSync(stdinPath,'utf8').replace(/\r\n/g,'\n'):'',expected});
   }
 }
 
@@ -52,14 +53,19 @@ if(isMainThread){(async()=>{const only=process.argv[2]&&!process.argv[2].startsW
  w.on('error',done);w.on('exit',code=>{if(!ended)done(new Error('Unexpected worker exit '+code));});
  });console.log('PASS: '+test.name);}console.log('PASS: '+(process.argv[2]&&!process.argv[2].startsWith('--')?1:cases.length)+' packaged-engine integration checks. Android WebView verification remains pending.');})().catch(e=>{console.error(e);process.exitCode=1;});}
 else{(async()=>{
- const sandbox={WebAssembly,TextEncoder,TextDecoder,console:{log(){}},setTimeout,clearTimeout};vm.createContext(sandbox);
+ // The bundled memfs reports failed assertions via memfs_log without throwing.
+ // Fail the test even when the compiled program happened to print the right text.
+ const assertions=[];
+ const log=message=>{if(String(message).includes('Assertion failed:'))assertions.push(String(message));};
+ const sandbox={WebAssembly,TextEncoder,TextDecoder,console:{log},setTimeout,clearTimeout};vm.createContext(sandbox);
  vm.runInContext(fs.readFileSync(path.join(root,'shared.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'engine.js'),'utf8')+'\nglobalThis.runEngine=compileProject;',sandbox);
  let stdout='',stderr='',diagnostics='',result;
  try{await sandbox.runEngine({files:workerData.files,stdin:workerData.stdin||''},async name=>{let b=name==='empty.tar'?fs.readFileSync(path.join(root,name)):zlib.gunzipSync(fs.readFileSync(path.join(root,name+'.gz')));return new Uint8Array(b).buffer;},m=>{
   if(m.type==='phase'&&m.phase==='run')parentPort.postMessage({phase:'run'});
   if(m.type==='output'){if(m.stream==='stdout')stdout+=m.text;else if(m.stream==='stderr')stderr+=m.text;else diagnostics+=m.text;}
   if(m.type==='result')result=m;
- });}catch(e){if(workerData.compileFailure&&e.code===1&&diagnostics.includes('missing_symbol')){parentPort.postMessage({done:true});return;}throw Error(e.stack+'\n'+diagnostics);}
+ });}catch(e){if(workerData.compileFailure&&e.code===1&&diagnostics.includes('missing_symbol')){assert.deepEqual(assertions,[]);parentPort.postMessage({done:true});return;}throw Error(e.stack+'\n'+diagnostics);}
+ assert.deepEqual(assertions,[]);
  assert.ok(result,'Missing result');
  if(workerData.trap)assert.ok(result.trap&&result.trap.includes(workerData.trap),JSON.stringify(result));
  else{assert.equal(result.trap,null);assert.equal(result.exitCode,workerData.exit||0);assert.equal(stdout.trimEnd(),(workerData.expected||'').trimEnd());assert.equal(stderr,workerData.stderr||'');}
