@@ -32,6 +32,22 @@ import static org.junit.Assert.*;
 /** Real Android home navigation, keyboard typing and accepting a completion in the scratch editor. */
 @RunWith(AndroidJUnit4.class)
 public final class EditorWorkspaceTest {
+    @Test public void systemBackReturnsFromCoursesToHome() {
+        Instrumentation device = InstrumentationRegistry.getInstrumentation();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Predicate<View> learn = view -> view.isClickable()
+                    && String.valueOf(view.getContentDescription()).startsWith("Learn C/C++.");
+            awaitVisible(scenario, learn);
+            scenario.onActivity(activity -> assertTrue(
+                    find(activity.findViewById(android.R.id.content), learn).performClick()));
+            awaitVisible(scenario, view -> view instanceof android.widget.TextView
+                    && "C foundations".contentEquals(((android.widget.TextView)view).getText()));
+            device.waitForIdleSync();
+            device.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            awaitVisible(scenario, learn);
+        }
+    }
+
     @Test public void homeOpensBothLearningTracks() throws IOException {
         Instrumentation device = InstrumentationRegistry.getInstrumentation();
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {

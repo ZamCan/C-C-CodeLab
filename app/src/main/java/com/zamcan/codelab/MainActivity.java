@@ -259,10 +259,29 @@ public final class MainActivity extends Activity {
         super.onResume();
         if(account!=null)restoreVerifiedAccount();
     }
+    // Android 16 no longer calls Activity.onBackPressed for target 36.
+    // Let the system handle Back on the home screen, including predictive animations.
+    private Runnable removeBackCallback;
+
+    private void updateBackNavigation() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        if ("home".equals(screen)) {
+            if (removeBackCallback != null) removeBackCallback.run();
+            removeBackCallback = null;
+        } else if (removeBackCallback == null) {
+            android.window.OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback callback = this::navigateBack;
+            dispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            removeBackCallback = () -> dispatcher.unregisterOnBackInvokedCallback(callback);
+        }
+    }
+
     @Override public void setContentView(View view) {
         if(compiler!=null){compiler.close();compiler=null;}
         if(ads!=null)ads.detach();
         super.setContentView(view);
+        updateBackNavigation();
         LearningFeedback.configureClicks(view,preferences==null||preferences.getBoolean("click_sounds",true));
     }
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -271,11 +290,22 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
     }
     @Override protected void onPause() { saveSource(false); super.onPause(); }
-    @Override protected void onDestroy() { if(compiler!=null)compiler.close(); if(learningSync!=null)learningSync.cancel(); handler.removeCallbacksAndMessages(null); if(ads!=null)ads.destroy(); if(progress!=null)progress.close(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        if (removeBackCallback != null) removeBackCallback.run();
+        if (compiler != null) compiler.close();
+        if (learningSync != null) learningSync.cancel();
+        handler.removeCallbacksAndMessages(null);
+        if (ads != null) ads.destroy();
+        if (progress != null) progress.close();
+        super.onDestroy();
+    }
     @Override public void onBackPressed() {
+        if ("home".equals(screen)) super.onBackPressed();
+        else navigateBack();
+    }
+    private void navigateBack() {
         if("editor".equals(screen)&&outputVisible){showOutput(false);return;}
-        if("home".equals(screen)) super.onBackPressed();
-        else if("story".equals(screen) && readingBack!=null)readingBack.run();
+        if("story".equals(screen) && readingBack!=null)readingBack.run();
         else if("quiz".equals(screen) && quizBack!=null)quizBack.run();
         else if("lesson".equals(screen)||"lesson_result".equals(screen)) courseMap();
         else if("course".equals(screen)||"practice".equals(screen))academy();
