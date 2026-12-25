@@ -40,6 +40,9 @@ jobs:
         run: |
           set -o pipefail
           bash gradlew --no-daemon --stacktrace --console=plain lintDebug 2>&1 | tee android-lint.log
+      - name: Annotate Android lint blockers
+        if: failure()
+        run: python3 tools/report_android_lint.py app/build/reports/lint-results-debug.xml
       - name: Upload debug APK even if lint fails
         if: always()
         uses: actions/upload-artifact@v4
