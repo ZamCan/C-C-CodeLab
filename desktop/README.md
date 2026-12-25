@@ -1,5 +1,9 @@
 # CodeLab on Windows and Linux
 
+Preview 3 adds [guided lesson stages](LESSON_REVIEW.md) for both tracks. Read the explanation and compare the trace to the starter code. Make a prediction, select Check, then answer the four-choice question. The lesson resumes at the last stage after relaunch. Progress and accuracy count actual answers. The compiler displays elapsed time while it works. Select Stop to cancel.
+
+Open Settings with Ctrl+, to choose an appearance, accent, reading size, motion and button sounds. Sounds start off. Reduced motion follows the system and can also be selected in the app. Restore defaults leaves your coursework and source files intact.
+
 These portable x64 builds are for offline testing. The archive contains the Electron runtime, notices, and this application's assets. It is unsigned. Extract the complete archive and start `CodeLab.exe` on Windows or `./CodeLab` on Linux. Run as a regular user with the Chromium sandbox enabled. Keep the application directory intact.
 
 CodeLab uses the Android curriculum, projects, logo and WebAssembly compiler. The preparation step exports the lessons from Java and adapts the compiler worker to decompress the bundled binaries before integrity verification. Drafts and imported files stay in the current desktop profile. Save copies before switching profiles. Online exams, certificates and account synchronization are outside this preview.

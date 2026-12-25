@@ -70,14 +70,208 @@ function sidebar() {
     if (done && l.question) complete++;
     item(b, 'span', done ? '✓' : String(n + 1).padStart(2, '0'));
     n++;
+    if (l === curr) b.setAttribute('aria-current', 'page');
     b.append(l.title);
     b.onclick = () => choose(l);
   }
   $('prog').value = complete;
-  $('count').textContent = complete + '/10';
+  $('prog').max = track().filter((l) => l.question).length;
+  $('count').textContent = complete + '/' + $('prog').max;
   list.scrollTop = offset;
   list.querySelector('.chosen')?.scrollIntoView({ block: 'nearest' });
 }
+function lessonView(l) {
+  const root = $('quiz'),
+    g = guides[l.title];
+  const lessonKey = 'learn-v2:' + l.key;
+  const data = (state[lessonKey] ??= { stage: 0, attempts: 0, correct: 0, ms: 0 });
+  let stage = data.stage,
+    started = performance.now();
+  function recordTime() {
+    const now = performance.now();
+    if (started !== null && stage < 4) data.ms += now - started;
+    started = document.hidden ? null : now;
+  }
+  function leave() {
+    recordTime();
+    persist();
+    document.removeEventListener('visibilitychange', visibility);
+    window.removeEventListener('pagehide', leave);
+  }
+  function visibility() {
+    recordTime();
+    persist();
+  }
+  leaveLesson = leave;
+  window.addEventListener('pagehide', leave, { once: true });
+  document.addEventListener('visibilitychange', visibility);
+  const titles = ['Read', 'Trace', 'Predict', 'Check', 'Review'];
+  const rail = $('rail');
+  rail.replaceChildren();
+  for (const [i, name] of titles.entries()) {
+    const b = item(rail, 'button', String(i + 1));
+    b.title = name;
+    b.setAttribute('aria-label', name);
+    b.onclick = () => render(i);
+  }
+  function render(n) {
+    recordTime();
+    stage = n;
+    data.stage = n;
+    data.reached = Math.max(data.reached || 0, n);
+    persist();
+    $('which').textContent = n + 1 + ' / 5   ·   ' + titles[n];
+    for (const [i, b] of Array.from(rail.children).entries()) {
+      b.disabled = i > data.reached;
+      b.setAttribute('aria-current', i === n ? 'step' : 'false');
+      b.classList.toggle('past', i < n);
+    }
+    $('notes').hidden = n !== 0;
+    $('task').hidden = n !== 1;
+    $('task').textContent = 'Try it\n' + l.task;
+    const sequence = track(),
+      index = sequence.indexOf(l),
+      next = sequence[index + 1];
+    const back = $('back'),
+      go = $('next');
+    back.disabled = n === 0 && index === 0;
+    back.textContent = n === 0 ? 'Previous' : '‹ Back';
+    back.onclick = () => (n ? render(n - 1) : choose(sequence[index - 1]));
+    go.textContent = 'Next ›';
+    go.disabled = false;
+    go.onclick = () => render(n + 1);
+    root.replaceChildren();
+    const pane = item(root, 'div', '', 'learn-stage');
+    $('goal').textContent = g[0];
+    if (n === 1) {
+      item(pane, 'h2', 'Trace the starter program');
+      const table = item(pane, 'table', '');
+      table.setAttribute('aria-label', 'Worked example');
+      for (const step of g.slice(1, 3)) {
+        const line = item(table, 'tr', ''),
+          [label, value] = step.split('|');
+        item(line, 'th', label).scope = 'row';
+        item(line, 'td', value);
+      }
+      item(
+        pane,
+        'p',
+        'Run the original example, then try the change below. Reset restores the starter program after confirmation.',
+        'hint',
+      );
+    }
+    if (n === 2 || n === 3) {
+      const predict = n === 2;
+      const question = item(pane, 'h2', predict ? g[3] : l.question);
+      const options = predict ? g.slice(4, 7) : [...l.choices, ...g.slice(8, 10)];
+      const answer = predict ? 0 : l.answer,
+        explanation = predict ? g[7] : l.why;
+      const solved = predict ? 'predicted' : 'checked';
+      let choice = null;
+      const buttons = [];
+      const order = options.map((_, i) => i);
+      const offset = (index + 1 + (lang === 'cpp' ? 1 : 0)) % options.length;
+      order.push(...order.splice(0, offset));
+      for (const i of order) {
+        const b = item(pane, 'button', options[i]);
+        buttons.push(b);
+        b.setAttribute('aria-pressed', 'false');
+        b.onclick = () => {
+          choice = choice === i ? null : i;
+          for (const [p, button] of buttons.entries())
+            button.setAttribute('aria-pressed', String(order[p] === choice));
+          if (predict)
+            question.textContent = g[3].replace('___', choice === null ? '___' : options[choice]);
+          feedback.textContent = '';
+          go.disabled = choice === null;
+        };
+      }
+      const feedback = item(pane, 'p', '', 'hint');
+      feedback.setAttribute('role', 'status');
+      function review() {
+        for (const [p, b] of buttons.entries()) {
+          b.disabled = true;
+          b.setAttribute('aria-pressed', String(order[p] === answer));
+        }
+        if (predict) question.textContent = g[3].replace('___', options[answer]);
+        feedback.className = 'correct';
+        feedback.textContent = 'Correct. ' + explanation;
+        go.disabled = false;
+        go.textContent = n === 3 ? 'Finish' : 'Next ›';
+        go.onclick = () => render(n + 1);
+      }
+      go.textContent = 'Check';
+      go.disabled = true;
+      go.onclick = () => {
+        if (choice === null) return;
+        data.attempts++;
+        if (choice === answer) {
+          data.correct++;
+          data[solved] = true;
+          if (data.predicted && data.checked) {
+            state[l.key] = true;
+            sidebar();
+          }
+          review();
+        } else {
+          feedback.className = 'error';
+          feedback.textContent = 'Try again. ' + explanation;
+          go.disabled = true;
+        }
+        persist();
+        feedback.scrollIntoView({ block: 'nearest' });
+      };
+      if (data[solved]) review();
+    }
+    if (n === 4) {
+      item(pane, 'h2', 'Lesson complete');
+      item(pane, 'p', g[0] + ' ' + g[7], 'summary');
+      const seconds = Math.floor(data.ms / 1000);
+      item(
+        pane,
+        'p',
+        Math.round((100 * data.correct) / data.attempts) +
+          '% accuracy · ' +
+          data.correct +
+          ' of ' +
+          data.attempts +
+          ' attempts · ' +
+          Math.floor(seconds / 60) +
+          'm ' +
+          (seconds % 60) +
+          's',
+        'score',
+      );
+      item(pane, 'p', 'Up next · ' + next.title, 'hint');
+      go.textContent = 'Next ›';
+      go.onclick = () => choose(next);
+    }
+    $('reading').scrollTop = 0;
+  }
+  render(stage);
+}
+let leaveLesson;
+function displayReading(l) {
+  leaveLesson?.();
+  leaveLesson = null;
+  $('notes').hidden = false;
+  $('task').hidden = false;
+  $('goal').hidden = $('rail').hidden = !l.question;
+  $('quiz').replaceChildren();
+  if (l.question) {
+    lessonView(l);
+    return;
+  }
+  const seq = track(),
+    index = seq.indexOf(l);
+  $('back').textContent = '‹ Back';
+  $('next').textContent = 'Next ›';
+  $('back').disabled = index === 0;
+  $('next').disabled = index === seq.length - 1;
+  $('back').onclick = () => choose(seq[index - 1]);
+  $('next').onclick = () => choose(seq[index + 1]);
+}
+
 function choose(l) {
   if (!l || (dirty && !confirm('Local storage is full. Discard unsaved edits?'))) return;
   finish('Ready');
@@ -88,7 +282,7 @@ function choose(l) {
   out.className = '';
   const d = JSON.parse(localStorage.getItem('draft:' + l.key) || 'null');
   code.value = d?.code ?? l.code;
-  stdin.value = d?.stdin ?? l.stdin ?? '';
+  stdin.value = d?.stdin ?? l.stdin ?? (guides[l.title]?.[10] || '');
   code.scrollTop = code.scrollLeft = 0;
   lines();
   $('saved').textContent = d ? 'Saved locally' : '';
@@ -97,31 +291,12 @@ function choose(l) {
   $('which').textContent = l.group;
   $('notes').textContent = l.notes;
   $('task').textContent = l.task ? 'Try it\n' + l.task : '';
-  for (const k of ['c', 'cpp']) $(k).className = k === lang ? 'chosen' : 'flat';
-  $('solution').hidden = !l.solution;
-  const quiz = $('quiz');
-  quiz.replaceChildren();
-  if (l.question) {
-    item(quiz, 'h2', l.question);
-    const choices = l.choices.map((s, i) => [s, i]);
-    if (catalog.indexOf(l) % 2) choices.reverse();
-    for (const [s, i] of choices) {
-      const b = item(quiz, 'button', s);
-      b.onclick = () => {
-        const ok = i === l.answer;
-        feedback.textContent = (ok ? 'Correct. ' : 'Try again. ') + l.why;
-        if (ok) {
-          state[l.key] = true;
-          persist();
-          sidebar();
-        }
-      };
-    }
-    const feedback = item(quiz, 'p', state[l.key] ? 'Completed · ' + l.why : '');
+  for (const k of ['c', 'cpp']) {
+    $(k).className = k === lang ? 'chosen' : 'flat';
+    $(k).setAttribute('aria-pressed', k === lang);
   }
-  const all = track();
-  $('back').disabled = all.indexOf(l) <= 0;
-  $('next').disabled = all.indexOf(l) === all.length - 1;
+  $('solution').hidden = !l.solution;
+  displayReading(l);
   $('reading').scrollTop = 0;
   state.last = l.key;
   state[lang] = l.key;
@@ -129,7 +304,10 @@ function choose(l) {
   sidebar();
   $('run').disabled = false;
 }
+let elapsedTimer;
 function finish(label) {
+  clearInterval(elapsedTimer);
+  if (label === 'Ready') $('elapsed').textContent = '';
   clearTimeout(timer);
   worker?.terminate();
   worker = null;
@@ -147,12 +325,17 @@ function start() {
   const fail = (s) => {
     out.className = 'error';
     out.textContent += '\n' + s;
-    finish('Stopped');
+    finish('Error');
   };
   try {
     $('run').textContent = '■　Stop';
     $('run').className = 'busy';
     $('phase').textContent = 'Starting…';
+    const started = performance.now();
+    $('elapsed').textContent = '0 s';
+    elapsedTimer = setInterval(() => {
+      $('elapsed').textContent = Math.floor((performance.now() - started) / 1000) + ' s';
+    }, 1000);
     const w = (worker = new Worker('compiler/worker.js'));
     timer = setTimeout(() => fail('Build exceeded two minutes'), 120000);
     w.onerror = (e) => fail(e.message || 'Compiler could not load');
@@ -247,8 +430,7 @@ $('solution').onclick = () => {
   }
 };
 $('clear').onclick = () => (out.textContent = '');
-$('next').onclick = () => choose(track()[track().indexOf(curr) + 1]);
-$('back').onclick = () => choose(track()[track().indexOf(curr) - 1]);
+
 for (const k of ['c', 'cpp'])
   $(k).onclick = () =>
     choose(catalog.find((l) => l.key === state[k]) || catalog.find((l) => l.lang === k));
