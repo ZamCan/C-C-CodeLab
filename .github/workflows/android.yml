@@ -1,7 +1,7 @@
 name: Android verification
 on:
   push:
-    branches: [main, release/offline-compiler-readiness]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -20,7 +20,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK and run unit tests
         run: |
@@ -59,7 +59,11 @@ jobs:
             app/build/test-results/
           if-no-files-found: ignore
   device-compiler:
-    name: Offline C and C++ on Android 15
+    name: Offline C and C++ on API ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -79,7 +83,7 @@ jobs:
       - name: Run the installed compiler without connectivity
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           ram-size: 4096M
@@ -94,7 +98,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-offline-compiler-test
+          name: android-offline-compiler-test-api-${{ matrix.api }}
           path: |
             ui-smoke/*.png
             app/build/reports/androidTests/connected/
