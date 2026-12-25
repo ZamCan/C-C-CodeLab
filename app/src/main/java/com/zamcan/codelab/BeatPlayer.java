@@ -30,6 +30,7 @@ public final class BeatPlayer extends FrameLayout {
         boolean answered(int index);
         void answered(int index, boolean correct);
         int firstAttempt(int index);
+        default int[] order(int index, int count) { return ChoiceOrder.shuffled(count); }
         String prediction(int index);
         void prediction(int index, String text);
         long activeMillis();
@@ -447,14 +448,15 @@ public final class BeatPlayer extends FrameLayout {
         optionsBox.setOrientation(LinearLayout.VERTICAL);
         optionViews = new View[beat.options.length];
 
-        for (int i = 0; i < beat.options.length; i++) {
-            final int choice = i;
+        int[] order = session.order(index, beat.options.length);
+        for (int i = 0; i < order.length; i++) {
+            final int choice = order[i];
             LinearLayout option = new LinearLayout(getContext());
             option.setGravity(Gravity.CENTER_VERTICAL);
             option.setMinimumHeight(dp(56));
             option.setPadding(dp(14), dp(12), dp(14), dp(12));
             option.setFocusable(true);
-            option.setContentDescription(beat.options[i]);
+            option.setContentDescription(beat.options[choice]);
             option.setBackground(Design.pressable(getContext(),
                     Design.outlined(getContext(), Design.surface(light), 12, Design.line(light)), 0x3396b8ff));
 
@@ -464,11 +466,11 @@ public final class BeatPlayer extends FrameLayout {
             marker.setBackground(Design.outlined(getContext(), Design.surfaceHigh(light), 18, Design.line(light)));
             option.addView(marker, new LinearLayout.LayoutParams(dp(32), dp(32)));
 
-            TextView label = Design.text(getContext(), beat.options[i], 15, Design.ink(light), false);
+            TextView label = Design.text(getContext(), beat.options[choice], 15, Design.ink(light), false);
             label.setPadding(dp(12), 0, 0, 0);
             option.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
             option.setOnClickListener(v -> select(choice, beat));
-            optionViews[i] = option;
+            optionViews[choice] = option;
 
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
             params.bottomMargin = dp(8);

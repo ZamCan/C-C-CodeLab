@@ -2,6 +2,7 @@ const { _electron: electron } = require('playwright'),
   path = require('path'),
   fs = require('fs'),
   assert = require('assert/strict');
+require('./test-practice.cjs');
 const { name: target, productName, version } = require('./package.json');
 const windows = process.platform === 'win32';
 const platform = windows ? 'windows' : 'linux';
@@ -69,6 +70,44 @@ process.chdir(qa);
       await pg.keyboard.press('Escape');
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1290, 840));
       console.log('PASS: saved appearance, size, sound and motion settings');
+      await get('#openMixed').click();
+      const rows = require('../app/src/main/assets/mixed-practice.json').items;
+      const prompts = new Set();
+      for(let step=0; step<5; step++) {
+        const prompt = await get('#mixed h2').innerText();
+        assert(!prompts.has(prompt));
+        prompts.add(prompt);
+        const row=rows.find(item=>item[0]===prompt);
+        assert(row);
+        const choices=get('#mixed .option');
+        const labels=await choices.allTextContents();
+        assert.equal(labels.length,4);
+        assert(await get('#mixed .primary').isDisabled());
+        const selected=labels.indexOf(row[1][row[2]]);
+        await choices.nth(selected).click();
+        if(step===0){
+          await pg.reload();
+          await get('#openMixed').click();
+          await pg.waitForSelector('#mixed .option');
+          assert.deepEqual(await choices.allTextContents(),labels);
+          assert.equal(await choices.nth(selected).getAttribute('aria-pressed'),'true');
+        }
+        await get('#mixed .primary').click();
+        assert((await get('#mixed .correct').innerText()).includes(row[3]));
+        if(step===1){
+          await get('#mixed form button').click();
+          await get('#openMixed').click();
+          assert.equal(await get('#mixed h2').innerText(),prompt);
+          assert.equal(await get('#mixed .primary').innerText(),'Next');
+          assert(await choices.nth(selected).isDisabled());
+        }
+        await get('#mixed .primary').click();
+      }
+      assert.equal(await get('#mixed h2').innerText(),'5 of 5 correct');
+      await get('#mixed .primary').click();
+      assert(!prompts.has(await get('#mixed h2').innerText()));
+      await pg.keyboard.press('Escape');
+      console.log('PASS: mixed practice, saved selection, scoring and fresh round');
       await pg.waitForSelector('#list button');
       await get('#next').click();
       assert.equal(await get('#quiz table tr').count(), 2);
@@ -81,11 +120,17 @@ process.chdir(qa);
       await get('#quiz button').filter({hasText:/^42$/}).click();
       await get('#next').click();
       assert((await get('#quiz [role=status]').innerText()).includes('Try again'));
+      await pg.reload();
+      await pg.waitForSelector('#quiz button');
+      assert(await get('#next').isDisabled());
+      assert.equal(await get('#quiz button[aria-pressed=true]').innerText(),'42');
       await answer.click();
       await get('#next').click();
       await get('#next').click();
+      const originalOrder=await get('#quiz button').allTextContents();
       await pg.reload();
       await pg.waitForSelector('#quiz button');
+      assert.deepEqual(await get('#quiz button').allTextContents(),originalOrder);
       assert.equal(await get('#quiz button').count(),4);
       await get('#quiz button').filter({hasText:'Successful termination'}).click();
       await get('#next').click();await get('#next').click();

@@ -333,3 +333,34 @@ pre {
     font-size: 10px;
   }
 }
+#openMixed {
+  justify-content: center;
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 650;
+}
+#mixed {
+  width: min(490px, 90vw);
+  max-height: 90vh;
+  background: var(--paper);
+}
+#mixed h2 { line-height: 1.4; margin-bottom: 18px; }
+#mixed .option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  margin: 8px 0;
+  min-height: 44px;
+}
+#mixed .option[aria-pressed=true] {
+  opacity: 1;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--soft);
+}
+#mixed .primary { margin-top: 10px; min-width: 100px; }
+#mixed p.correct { color: var(--good); }
+#mixed p.error { color: #ac2642; }
+body[data-theme=dark] #mixed p.error { color: #ffa9b7; }
+body[data-size=large] #mixed section { font-size: 17px; }

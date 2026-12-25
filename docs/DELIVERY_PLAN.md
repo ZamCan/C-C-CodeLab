@@ -2,6 +2,8 @@
 
 ## December 25, 2026 • Candidate checks
 
+- **Mixed practice** — Open Courses → Practice on Android or the Mixed practice button above the desktop lesson list. Verify five different topics, resume after a selection and after grading, then start a new round and check that no previous question repeats. The bank is shared. The Android unit tests include `ChoiceOrderTest`. Run `node desktop/test-practice.cjs` for the bank checks and 1,000 random rounds, then run the packaged desktop tests for interaction and scoring. These exercises are separate from certification.
+
 - **Done** — On the release branch, `b73fa2c` prevents WASI directory reads during file status checks. The packaged engine passed 20 integration cases, 23 curriculum examples and 10 project solutions on Windows. Run `node tools/test_packaged_compiler.cjs` with no flags, then with `--curriculum` and `--projects` separately. The runner now fails if the compiler logs an assertion.
 - **Done** — Local debug APK signature verification, unsigned APK alignment, bundletool validation and compiler payload comparison passed for version 0.5.1 (6). These checks cover the bundled files. The debug signing key is for testing only.
 - **Done** — At `73199e5`, [Windows and Ubuntu 24.04](https://github.com/ZamCan/C-C-CodeLab/actions/runs/51784338210) ran extracted packages including C input, C++ output, compile diagnostics, draft recovery, Stop and source copy checks. See [desktop build and test instructions](../desktop/README.md). [Android verification](https://github.com/ZamCan/C-C-CodeLab/actions/runs/51784338105) passed on the API 35 emulator, including offline WebView compilation. The [unsigned release](https://github.com/ZamCan/C-C-CodeLab/actions/runs/51784338071) passed on that revision.

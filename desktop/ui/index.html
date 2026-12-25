@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="lab.css" />
     <script defer src="guides.js"></script>
+    <script defer src="practice.js"></script>
     <script defer src="lab.js"></script>
     <link rel="stylesheet" href="preferences.css" />
     <script defer src="preferences.js"></script>
@@ -37,6 +38,7 @@
           <span class="push tag" id="count"></span>
         </div>
         <progress id="prog" aria-label="Lessons completed" max="10" value="0"></progress>
+        <button id="openMixed" aria-haspopup="dialog">Mixed practice</button>
         <div id="list" class="scroll grow"></div>
       </aside>
       <article class="panel col">
@@ -111,5 +113,13 @@
       <span>Offline compiler　·　Clang / WebAssembly</span>
       <span class="push">ZamCan Academy　 /　Desktop preview 0.5.1</span>
     </footer>
+    <dialog id="mixed" aria-labelledby="mixedTitle">
+      <div class="row">
+        <h1 id="mixedTitle">Mixed practice</h1>
+        <form method="dialog" class="push"><button>Close</button></form>
+      </div>
+      <small>Five questions · Saved on this device · Practice only</small>
+      <section aria-live="polite"></section>
+    </dialog>
   </body>
 </html>

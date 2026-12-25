@@ -93,6 +93,7 @@ async function prepare() {
     }
   }
   data(ui + '/catalog.json', extra);
+  copy(assets + 'mixed-practice.json', ui + '/mixed-practice.json');
   const c = ui + '/compiler';
   copy(assets + 'compiler', c);
   let worker = read(c + '/worker.js');

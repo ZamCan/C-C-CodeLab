@@ -1108,10 +1108,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private void languageHistory() {
         try{readStory("intro:history","Meet C and C++",asset("foundation/language-history.txt"),false,this::introductionCheckpoint,null,"");}catch(IOException e){error(e);}
     }
-    private RadioGroup practiceChoices(LinearLayout parent,String question,String... options) {
+    private RadioGroup practiceChoices(LinearLayout parent,String key,String question,String... options) {
         title(parent,question,19);
         RadioGroup group=new RadioGroup(this);
-        for(int i=0;i<options.length;i++) {
+        for(int i : MixedPractice.order(preferences,key,options.length)) {
             RadioButton button=new RadioButton(this);button.setId(View.generateViewId());button.setTag(i);
             button.setText(options[i]);button.setTextSize(16);button.setTextColor(INK);button.setMinHeight(dp(52));group.addView(button);
         }
@@ -1151,9 +1151,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         bar.addView(back,new LinearLayout.LayoutParams(0,-2,1));
         TextView kind=label("CHECKPOINT",11,MUTED);kind.setLetterSpacing(.12f);bar.addView(kind);root.addView(bar);
         root.addView(label(title,14,MUTED));
-        RadioGroup choices=practiceChoices(root,question,options);
+        RadioGroup choices=practiceChoices(root,key,question,options);
         String selection=key+":selection";int saved=preferences.getInt(selection,-1);
-        if(saved>=0&&saved<choices.getChildCount())choices.check(choices.getChildAt(saved).getId());
+        if(saved>=0&&saved<choices.getChildCount()){
+            View previous=choices.findViewWithTag(Integer.valueOf(saved));
+            if(previous!=null)choices.check(previous.getId());
+        }
         root.addView(new View(this),new LinearLayout.LayoutParams(1,0,1));
         action(root,"Check",true,()->{
             int choice=selected(choices);if(choice<0)return;
@@ -1170,7 +1173,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             readingBack=()->quizScreen(title,question,options,answer,reason,key,passed,review);
             if(firstSuccess)LearningFeedback.success(this,findViewById(android.R.id.content),preferences.getBoolean("success_sound",true),preferences.getBoolean("success_motion",true));
         });
-        Button check=(Button)root.getChildAt(root.getChildCount()-1);check.setEnabled(saved>=0);check.setAlpha(saved>=0?1f:.4f);
+        Button check=(Button)root.getChildAt(root.getChildCount()-1);check.setEnabled(selected(choices)>=0);check.setAlpha(check.isEnabled()?1f:.4f);
         choices.setOnCheckedChangeListener((group,id)->{int chosen=selected(group);preferences.edit().putInt(selection,chosen).apply();check.setEnabled(chosen>=0);check.setAlpha(chosen>=0?1f:.4f);});
         setContentView(root);
     }
@@ -1201,6 +1204,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         content.addView(switcher);
         if(practice){
             section("PRACTICE");
+            row(content,"5","Mixed practice","Five questions across different topics",true,
+                    ()->MixedPractice.open(this,preferences));
             row(content,"{ }","Code labs","Read, predict and run examples",true,this::codeLabs);
             row(content,"÷","Math into code","Try a worked calculation",true,this::mathLab);
             row(content,"01","Algorithms","Plan a solution step by step",true,()->foundation(0));
@@ -1406,6 +1411,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 if(!lessonPreferences.contains(first)) edit.putInt(first,correct?1:0);
                 if(correct) edit.putBoolean(key+":answer:"+position,true);
                 edit.apply();
+            }
+            @Override public int[] order(int position,int count){
+                return MixedPractice.order(lessonPreferences,key+":check:"+position,count);
             }
             @Override public int firstAttempt(int position){return lessonPreferences.getInt(key+":first:"+position,-1);}
             @Override public String prediction(int position){return lessonPreferences.getString(key+":prediction:"+position,"");}

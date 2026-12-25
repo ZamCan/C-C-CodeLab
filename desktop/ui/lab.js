@@ -167,23 +167,32 @@ function lessonView(l) {
       const answer = predict ? 0 : l.answer,
         explanation = predict ? g[7] : l.why;
       const solved = predict ? 'predicted' : 'checked';
-      let choice = null;
+      const selectionKey = solved + 'Selection';
+      const retryKey = solved + 'Retry';
       const buttons = [];
-      const order = options.map((_, i) => i);
-      const offset = (index + 1 + (lang === 'cpp' ? 1 : 0)) % options.length;
-      order.push(...order.splice(0, offset));
+      const orderKey = solved + 'Order';
+      const order = practice.order(options.length, data[orderKey]);
+      let choice = order.includes(data[selectionKey]) ? data[selectionKey] : null;
+      data[orderKey] = order;
+      persist();
+      function displaySelection() {
+        for (const [p, button] of buttons.entries())
+          button.setAttribute('aria-pressed', String(order[p] === choice));
+        if (predict)
+          question.textContent = g[3].replace('___', choice === null ? '___' : options[choice]);
+        feedback.className = data[retryKey] ? 'error' : 'hint';
+        feedback.textContent = data[retryKey] ? 'Try again. ' + explanation : '';
+        go.disabled = choice === null || data[retryKey] === true;
+      }
       for (const i of order) {
         const b = item(pane, 'button', options[i]);
         buttons.push(b);
-        b.setAttribute('aria-pressed', 'false');
         b.onclick = () => {
           choice = choice === i ? null : i;
-          for (const [p, button] of buttons.entries())
-            button.setAttribute('aria-pressed', String(order[p] === choice));
-          if (predict)
-            question.textContent = g[3].replace('___', choice === null ? '___' : options[choice]);
-          feedback.textContent = '';
-          go.disabled = choice === null;
+          data[selectionKey] = choice;
+          data[retryKey] = false;
+          displaySelection();
+          persist();
         };
       }
       const feedback = item(pane, 'p', '', 'hint');
@@ -214,14 +223,14 @@ function lessonView(l) {
           }
           review();
         } else {
-          feedback.className = 'error';
-          feedback.textContent = 'Try again. ' + explanation;
-          go.disabled = true;
+          data[retryKey] = true;
+          displaySelection();
         }
         persist();
         feedback.scrollIntoView({ block: 'nearest' });
       };
       if (data[solved]) review();
+      else displaySelection();
     }
     if (n === 4) {
       item(pane, 'h2', 'Lesson complete');
@@ -456,6 +465,7 @@ window.onbeforeunload = (e) => {
   }
 };
 (async () => {
+  practice.attach();
   const [lessons, extra] = await Promise.all(
     ['lessons', 'catalog'].map((f) => fetch(f + '.json').then((r) => r.json())),
   );
