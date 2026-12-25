@@ -28,6 +28,18 @@ cases.push({"name":"C++ full line and token input","files":{"main.cpp":"#include
 cases.push({"name":"Student records with structures and persistent virtual files","files":{"main.c":"#include <stdio.h>\nstruct Student{int id;double mark;};int main(void){struct Student s={7,82.5},t;FILE*f=fopen(\"marks.bin\",\"wb\");if(!f)return 1;fwrite(&s,sizeof s,1,f);fclose(f);f=fopen(\"marks.bin\",\"rb\");if(!f)return 2;if(fread(&t,sizeof t,1,f)!=1)return 3;fclose(f);printf(\"%d %.1f\\n\",t.id,t.mark);}"},"expected":"7 82.5\n"});
 cases.push({"name":"Recursive algorithms and dynamic memory","files":{"main.c":"#include <stdio.h>\n#include <stdlib.h>\nint fact(int n){return n<2?1:n*fact(n-1);}int main(void){int*p=calloc(5,sizeof(int));if(!p)return 1;for(int i=0;i<5;i++)p[i]=fact(i);printf(\"%d\\n\",p[4]);free(p);}"},"expected":"24\n"});
 cases.push({"name":"C++ polymorphism and formatted scientific output","files":{"main.cpp":"#include <iostream>\n#include <iomanip>\nstruct Shape{virtual double area()const=0;virtual ~Shape()=default;};struct Rect:Shape{double area()const override{return 2.5*3.0;}};int main(){Rect r;Shape& s=r;std::cout<<std::fixed<<std::setprecision(2)<<s.area()<<\"\\n\";}"},"expected":"7.50\n"});
+// Exercise both language solutions with the same input and oracle as the Android app.
+if(process.argv.includes('--projects')){
+  const dir=path.join(__dirname,'../app/src/main/assets/projects');
+  cases.length=0;
+  const specs=JSON.parse(fs.readFileSync(path.join(dir,'tests.json'),'utf8'));
+  assert.ok(specs.length,'Missing project tests');
+  for(const spec of specs)for(const ext of ['c','cpp']){
+    const file=spec.id+'.'+ext;
+    const source=fs.readFileSync(path.join(dir,file),'utf8').replace(/\r\n/g,'\n');
+    cases.push({name:'project '+file,files:{[file]:source},stdin:spec.stdin,expected:spec.stdout});
+  }
+}
 // --curriculum: compile and run every authored lesson example through the packaged engine.
 if(process.argv.includes('--curriculum')){
   const dir=path.join(__dirname,'../app/src/main/assets/curriculum');
