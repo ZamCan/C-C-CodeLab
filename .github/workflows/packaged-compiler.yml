@@ -1,7 +1,7 @@
 name: Packaged offline compiler
 on:
   push:
-    branches: [main]
+    branches: [main, release/offline-compiler-readiness]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -21,3 +21,5 @@ jobs:
         run: node --v8-pool-size=1 --wasm-num-compilation-tasks=1 tools/test_packaged_compiler.cjs
       - name: Compile and execute every authored lesson example
         run: node --v8-pool-size=1 --wasm-num-compilation-tasks=1 tools/test_packaged_compiler.cjs --curriculum
+      - name: Run both solutions for every guided project
+        run: node --v8-pool-size=1 --wasm-num-compilation-tasks=1 tools/test_packaged_compiler.cjs --projects

@@ -1,7 +1,7 @@
 name: Android verification
 on:
   push:
-    branches: [main]
+    branches: [main, release/offline-compiler-readiness]
   pull_request:
   workflow_dispatch:
 permissions:
