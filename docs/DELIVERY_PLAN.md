@@ -1,5 +1,12 @@
 # Engineering delivery ledger — ZamCan Academy
 
+## December 25, 2026 • Candidate checks
+
+- **Done** — On the release branch, `b73fa2c` prevents WASI directory reads during file status checks. The packaged engine passed 20 integration cases, 23 curriculum examples and 10 project solutions on Windows. Run `node tools/test_packaged_compiler.cjs` with no flags, then with `--curriculum` and `--projects` separately. The runner now fails if the compiler logs an assertion.
+- **Done** — Local debug APK signature verification, unsigned APK alignment, bundletool validation and compiler payload comparison passed for version 0.5.1 (6). These checks cover the bundled files. The debug signing key is for testing only.
+- **Partial** — The Windows and Linux x64 offline previews use the shared curriculum and compiler. See [desktop build and test instructions](../desktop/README.md). Windows staging tests passed C input, C++ output, a compile error, recovery and Stop. Linux archive inspection alone does not demonstrate runtime behavior.
+- **Pending** — Verify the latest Android workflow including installed WebView tests, run physical-device checks, review compact layouts against the reference states, confirm deployment and production settings, then verify the final signed packages. No public release is approved by this entry.
+
 **Target:** Monday 2026-11-16 for a real installable preview if achievable. **Reality rule:** dates are goals, not evidence. Keep this ledger updated with commit, command, output and device test evidence.
 
 ## Observed starting state (2026-11-14)
