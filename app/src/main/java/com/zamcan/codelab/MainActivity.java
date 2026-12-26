@@ -1878,6 +1878,37 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 service.setText(error!=null?"Could not reach the examination service. You can keep learning offline.":status.summary());
             }));
         });
+        action(exam,"Check certification account link",false,()->{
+            final String owner=verifiedAccountId;
+            final long generation=accountVerificationGeneration;
+            if(owner==null||!onlineVerified){service.setText("Sign in and verify your account online first.");return;}
+            service.setText("Checking whether certification account linking is available.");
+            CertificationClient.serviceStatus((status,error)->runOnUiThread(()->{
+                if(!certificationCheckCurrent(service,owner,generation))return;
+                if(error!=null||status==null){service.setText("Certification service unavailable.");return;}
+                if(!status.mobileExchange||!status.authentication){
+                    service.setText("Certification account linking is not enabled. No account token was sent.");
+                    return;
+                }
+                service.setText("Verifying your certification account link.");
+                account.issueCertificationJwt(owner,jwt->runOnUiThread(()->{
+                    if(!certificationCheckCurrent(service,owner,generation))return;
+                    CertificationClient.checkMobileLink(status,owner,jwt,result->runOnUiThread(()->{
+                        if(!certificationCheckCurrent(service,owner,generation))return;
+                        switch(result){
+                            case LINKED: service.setText("Certification account link verified. This is not exam eligibility or identity approval.");break;
+                            case NOT_MAPPED: service.setText("No approved certification account mapping was confirmed.");break;
+                            case ACCOUNT_REQUIRED: service.setText("Your current account could not be verified. Sign in again.");break;
+                            default: service.setText("Certification account link is unavailable; no exam permission was granted.");
+                        }
+                    }));
+                }));
+            }));
+        });
+    }
+    private boolean certificationCheckCurrent(View view,String owner,long generation){
+        return !isFinishing()&&!isDestroyed()&&view.isAttachedToWindow()&&onlineVerified
+                &&owner.equals(verifiedAccountId)&&generation==accountVerificationGeneration;
     }
     private void projects() {
         shell("projects","","Guided projects",(cpp?"C++":"C")+" foundations");

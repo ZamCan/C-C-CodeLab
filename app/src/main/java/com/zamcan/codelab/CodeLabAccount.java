@@ -84,6 +84,24 @@ public final class CodeLabAccount {
             callback.unavailable(e.getMessage());
         }
     }
+    interface JwtResult { void completed(String jwt); }
+    /** No cached identity: revalidate server state before obtaining a short proof token.
+     * The backend independently binds the resulting JWT to the expected subject.
+     */
+    void issueCertificationJwt(String expected,JwtResult callback){
+        verify(new Result(){
+            @Override public void authenticated(String userId){
+                if(!userId.equals(expected)){callback.completed(null);return;}
+                try{
+                    account.createJWT(new CoroutineCallback<>((value,error)->{
+                        if(error!=null||!(value instanceof io.appwrite.models.Jwt)){callback.completed(null);return;}
+                        callback.completed(((io.appwrite.models.Jwt)value).getJwt());
+                    }));
+                }catch(RuntimeException ignored){callback.completed(null);}
+            }
+            @Override public void unauthenticated(String reason){callback.completed(null);}
+        });
+    }
     /** Optional avatar for a verified current Google session. */
     public interface PhotoResult { void loaded(android.graphics.Bitmap photo); }
     private static final java.util.concurrent.Executor PHOTO_WORKER=java.util.concurrent.Executors.newSingleThreadExecutor();
