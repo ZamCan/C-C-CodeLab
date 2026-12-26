@@ -744,7 +744,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         shell("home","","","");
         boolean introduced=preferences.getBoolean("intro_checkpoint_v1",false);
         String track=cpp?"C++":"C";
-        TextView heading=label("Your workspace",28,INK);
+        TextView heading=label("Learn & compile",28,INK);
         heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         heading.setLetterSpacing(-.035f);
         heading.setPadding(0,dp(6),0,dp(18));
