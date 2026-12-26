@@ -43,7 +43,7 @@ final class Design {
     static final int DAY_INK = 0xff0d1a2c;
     static final int DAY_MUTED = 0xff4c5d75;
     static final int DAY_FAINT = 0xff73839a;
-    static final int DAY_ACCENT = 0xff0b7d69;
+    static final int DAY_ACCENT = 0xff086958;
     static final int DAY_ACCENT_SOFT = 0xffdef5ef;
     static final int DAY_AMBER = 0xff8a5a00;
     static final int DAY_CODE = 0xfff1f6fd;
@@ -110,7 +110,7 @@ final class Design {
 
     static Button primary(Context context, boolean light, String label) {
         Button button = baseButton(context, label);
-        button.setTextColor(light ? 0xff06231d : 0xff04231c);
+        button.setTextColor(light ? 0xffffffff : 0xff04231c);
         button.setBackground(pressable(context,
                 fill(context, accent(light), 14), 0x55ffffff));
         button.setMinHeight(dp(context, 54));

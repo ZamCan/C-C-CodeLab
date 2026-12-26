@@ -10,6 +10,9 @@ import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.view.View;
+import android.view.Choreographer;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import android.view.ViewGroup;
 import android.widget.Button;
 import androidx.test.core.app.ActivityScenario;
@@ -29,6 +32,57 @@ import static org.junit.Assert.*;
 /** Real Android home navigation, keyboard typing and accepting a completion in the scratch editor. */
 @RunWith(AndroidJUnit4.class)
 public final class EditorWorkspaceTest {
+    @Test public void systemBackReturnsFromCoursesToHome() {
+        Instrumentation device = InstrumentationRegistry.getInstrumentation();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Predicate<View> learn = view -> view.isClickable()
+                    && String.valueOf(view.getContentDescription()).startsWith("Learn C/C++.");
+            awaitVisible(scenario, learn);
+            scenario.onActivity(activity -> assertTrue(
+                    find(activity.findViewById(android.R.id.content), learn).performClick()));
+            awaitVisible(scenario, view -> view instanceof android.widget.TextView
+                    && "C foundations".contentEquals(((android.widget.TextView)view).getText()));
+            device.waitForIdleSync();
+            device.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            awaitVisible(scenario, learn);
+        }
+    }
+
+    @Test public void homeOpensBothLearningTracks() throws IOException {
+        Instrumentation device = InstrumentationRegistry.getInstrumentation();
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            Predicate<View> learn = view -> view.isClickable()
+                    && String.valueOf(view.getContentDescription()).startsWith("Learn C/C++.");
+            awaitVisible(scenario, learn);
+            scenario.onActivity(activity -> assertTrue(find(activity.findViewById(android.R.id.content), learn).performClick()));
+            for (String track : new String[]{"C foundations", "C++ foundations"}) {
+                awaitVisible(scenario, view -> view instanceof android.widget.TextView
+                        && track.contentEquals(((android.widget.TextView)view).getText()));
+            }
+            capture(device, "courses");
+            Predicate<View> practice = view -> view instanceof Button && "Practice".contentEquals(((Button)view).getText());
+            scenario.onActivity(activity -> {
+                View root=activity.findViewById(android.R.id.content);
+                View tab=find(root,practice);
+                android.graphics.Rect bounds=new android.graphics.Rect();
+                assertTrue(tab.getGlobalVisibleRect(bounds));
+                assertEquals(tab.getHeight(),bounds.height());
+                assertTrue(tab.performClick());
+            });
+            awaitVisible(scenario, view -> practice.test(view) && view.isSelected());
+            capture(device, "practice");
+            scenario.onActivity(activity -> {
+                View root=activity.findViewById(android.R.id.content);
+                assertNotNull(find(root,v -> "Search courses and labs".contentEquals(String.valueOf(v.getContentDescription()))));
+                assertTrue(find(root,v -> String.valueOf(v.getContentDescription()).startsWith("Achievements.")).performClick());
+                int total=LessonScript.lessons(activity.getSharedPreferences("academy", Context.MODE_PRIVATE)
+                        .getBoolean("cpp",false)).length;
+                assertNotNull(find(root,v -> v instanceof android.widget.TextView
+                        && ((android.widget.TextView)v).getText().toString().endsWith(" / "+total)));
+            });
+        }
+    }
+
     @Test public void homeOpensCompilerAndCompletesPrintf() throws IOException {
         Instrumentation device = InstrumentationRegistry.getInstrumentation();
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
@@ -93,6 +147,19 @@ public final class EditorWorkspaceTest {
     }
 
     private static void capture(Instrumentation device, String name) throws IOException {
+        // The view hierarchy changes before the window compositor presents the frame.
+        CountDownLatch presented=new CountDownLatch(1);
+        device.runOnMainSync(() -> {
+            Choreographer frames=Choreographer.getInstance();
+            frames.postFrameCallback(first -> frames.postFrameCallback(second ->
+                    frames.postFrameCallback(third -> presented.countDown())));
+        });
+        try {
+            assertTrue("Timed out waiting for "+name, presented.await(5,TimeUnit.SECONDS));
+        } catch(InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while capturing "+name,interrupted);
+        }
         device.waitForIdleSync();
         Bitmap bitmap = device.getUiAutomation().takeScreenshot();
         assertNotNull("Emulator screenshot unavailable", bitmap);

@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /** Offline academy and source workspace. No fabricated compiler or certificate results. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends androidx.activity.ComponentActivity {
     /** CodeLab currently provides an English-only interface, independent of device language. */
     @Override protected void attachBaseContext(Context base) {
         android.content.res.Configuration config = new android.content.res.Configuration(base.getResources().getConfiguration());
@@ -64,7 +64,11 @@ public final class MainActivity extends Activity {
         if(light) {setTheme(R.style.AppThemeLight);INK=0xff172440;MUTED=0xff52617a;MINT=0xff664591;LILAC=0xff7250b5;}
         MINT=AppAppearance.color(AppAppearance.choice(getSharedPreferences("academy",MODE_PRIVATE)),light);
         super.onCreate(state);
-        getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:0);
+        getOnBackPressedDispatcher().addCallback(this, backNavigation);
+        getWindow().setStatusBarColor(light?0xfffffbff:0xff100b19);
+        getWindow().setNavigationBarColor(light?0xfff7f1fc:0xff1a1225);
+        getWindow().getDecorView().setSystemUiVisibility(light?
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
         preferences=getSharedPreferences("academy", MODE_PRIVATE);
         ads=new CodeLabAds(this,settings());
         account=CodeLabAccount.shared(this);
@@ -78,6 +82,8 @@ public final class MainActivity extends Activity {
             else openEditor(state.getString("file",filename));
         }
         else if(state!=null && "lesson".equals(state.getString("screen"))) lesson(state.getInt("lesson"));
+        else if(state!=null && ("academy".equals(state.getString("screen")) || "practice".equals(state.getString("screen"))))
+            courseLibrary("practice".equals(state.getString("screen")));
         else if(state!=null && "appearance".equals(state.getString("screen"))) appearance();
         else if(state!=null && "settings".equals(state.getString("screen"))) settingsScreen();
         else home();
@@ -254,10 +260,18 @@ public final class MainActivity extends Activity {
         super.onResume();
         if(account!=null)restoreVerifiedAccount();
     }
+    // AndroidX connects legacy Back and predictive gestures to the same screen logic.
+    // Leave the callback disabled on Home so Android can preview the exit animation.
+    private final androidx.activity.OnBackPressedCallback backNavigation =
+            new androidx.activity.OnBackPressedCallback(false) {
+                @Override public void handleOnBackPressed() { navigateBack(); }
+            };
+
     @Override public void setContentView(View view) {
         if(compiler!=null){compiler.close();compiler=null;}
         if(ads!=null)ads.detach();
         super.setContentView(view);
+        backNavigation.setEnabled(!"home".equals(screen));
         LearningFeedback.configureClicks(view,preferences==null||preferences.getBoolean("click_sounds",true));
     }
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -266,16 +280,22 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
     }
     @Override protected void onPause() { saveSource(false); super.onPause(); }
-    @Override protected void onDestroy() { if(compiler!=null)compiler.close(); if(learningSync!=null)learningSync.cancel(); handler.removeCallbacksAndMessages(null); if(ads!=null)ads.destroy(); if(progress!=null)progress.close(); super.onDestroy(); }
-    @Override public void onBackPressed() {
+    @Override protected void onDestroy() {
+        if (compiler != null) compiler.close();
+        if (learningSync != null) learningSync.cancel();
+        handler.removeCallbacksAndMessages(null);
+        if (ads != null) ads.destroy();
+        if (progress != null) progress.close();
+        super.onDestroy();
+    }
+    private void navigateBack() {
         if("editor".equals(screen)&&outputVisible){showOutput(false);return;}
-        if("home".equals(screen)) super.onBackPressed();
-        else if("story".equals(screen) && readingBack!=null)readingBack.run();
+        if("story".equals(screen) && readingBack!=null)readingBack.run();
         else if("quiz".equals(screen) && quizBack!=null)quizBack.run();
         else if("lesson".equals(screen)||"lesson_result".equals(screen)) courseMap();
-        else if("course".equals(screen))academy();
+        else if("course".equals(screen)||"practice".equals(screen))academy();
         else if(java.util.Arrays.asList("appearance","status","inbox","sample_certificate","references","profile").contains(screen))settingsScreen();
-        else if("labs".equals(screen)||"history".equals(screen)||"achievements".equals(screen)||"projects".equals(screen))academy();
+        else if("labs".equals(screen)||"history".equals(screen)||"achievements".equals(screen)||"projects".equals(screen))courseLibrary(true);
         else if("guide".equals(screen))projects();
         else if(leaveEditor()) home();
     }
@@ -332,7 +352,8 @@ public final class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
         stack.addView(topBar(name),new LinearLayout.LayoutParams(-1,dp(58)));
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); stack.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setPadding(dp(20),dp(6),dp(20),dp(20)); scroll.addView(content);
+        content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); int gutter=Math.max(dp(18),(getResources().getDisplayMetrics().widthPixels-dp(640))/2);
+        content.setPadding(gutter,dp(6),gutter,dp(20)); scroll.addView(content);
         if(!eyebrow.isEmpty())content.addView(label(eyebrow,12,MINT)); if(!heading.isEmpty())title(content,heading,28); if(!subtitle.isEmpty())body(content,subtitle);
         if(!eyebrow.isEmpty()||!heading.isEmpty()||!subtitle.isEmpty()){View gap=new View(this);content.addView(gap,new LinearLayout.LayoutParams(1,dp(14)));}
         stack.addView(bottomNav(name),new LinearLayout.LayoutParams(-1,-2));
@@ -343,8 +364,8 @@ public final class MainActivity extends Activity {
     private View topBar(String name) {
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),0,dp(8),0);
         if(!"home".equals(name)){
-            Button back=compactButton("‹",this::onBackPressed);back.setTextSize(28);back.setContentDescription("Back");
-            bar.addView(back,new LinearLayout.LayoutParams(dp(46),dp(46)));
+            Button back=compactButton("‹",getOnBackPressedDispatcher()::onBackPressed);back.setTextSize(28);back.setContentDescription("Back");
+            bar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         } else {
             ImageView mark=new ImageView(this);
             mark.setImageResource(R.drawable.ic_codelab_brand);
@@ -354,6 +375,15 @@ public final class MainActivity extends Activity {
         String barTitle=headingFor(name);
         TextView heading=label(barTitle,17,INK);heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         heading.setPadding(dp(10),0,0,0);bar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        if("academy".equals(name)||"practice".equals(name)){
+            ImageButton search=new ImageButton(this);
+            search.setImageResource(android.R.drawable.ic_menu_search);
+            search.setColorFilter(INK);
+            search.setBackground(Design.pressable(this,Design.fill(this,Color.TRANSPARENT,24),0x338a6ca8));
+            search.setContentDescription("Search courses and labs");
+            search.setOnClickListener(v->searchCatalog());
+            bar.addView(search,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        }
         ImageButton more=new ImageButton(this);more.setImageResource(R.drawable.ic_more_vert);
         more.setColorFilter(MINT);more.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22758cdb),null,null));
         more.setContentDescription("Settings and more");more.setPadding(dp(12),dp(12),dp(12),dp(12));
@@ -363,7 +393,7 @@ public final class MainActivity extends Activity {
     private String headingFor(String name){
         if("home".equals(name))return "CodeLab C & C++";
         if("editor".equals(name))return "Compiler";
-        if("academy".equals(name))return "My courses";
+        if("academy".equals(name)||"practice".equals(name))return "Courses";
         if("story".equals(name))return "Reading";
         if("quiz".equals(name))return "Checkpoint";
         if("labs".equals(name))return "Labs";
@@ -400,7 +430,7 @@ public final class MainActivity extends Activity {
         setting("About CodeLab",this::status);
         setting("Academic references",this::academicReferences);
         setting("Certificate preview",this::sampleCertificate);
-        setting("Test advertising",this::advertisingSettings);
+        if((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0) setting("Test advertising",this::advertisingSettings);
     }
 
     private void setting(String text,Runnable open) {
@@ -424,7 +454,7 @@ public final class MainActivity extends Activity {
         String[] tabs={"Home","Compiler","Courses"};
         int[] icons={R.drawable.ic_nav_home,R.drawable.ic_nav_code,R.drawable.ic_nav_courses};
         int selected="home".equals(name)?0:("studio".equals(name)||"editor".equals(name)?1:
-            java.util.Arrays.asList("academy","story","quiz","labs","history","course","pathways","projects","guide","achievements","lesson").contains(name)?2:-1);
+            java.util.Arrays.asList("academy","practice","lesson_result","story","quiz","labs","history","course","pathways","projects","guide","achievements","lesson").contains(name)?2:-1);
         for(int i=0;i<tabs.length;i++){
             final int destination=i;
             TextView tab=label(tabs[i],12,i==selected?INK:MUTED);
@@ -444,7 +474,12 @@ public final class MainActivity extends Activity {
             params.setMargins(dp(3),0,dp(3),0);
             tab.setMinHeight(dp(48));
             nav.addView(tab,params);
-            tab.setOnClickListener(v->{if(leaveEditor()){if(destination==0)home();else if(destination==1)studio();else academy();}});
+            tab.setOnClickListener(v->{
+                if(destination==1 && "editor".equals(screen)){
+                    if(outputVisible)showOutput(false);
+                    return;
+                }
+                if(leaveEditor()){if(destination==0)home();else if(destination==1)studio();else academy();}});
         }
         return nav;
     }
@@ -502,16 +537,22 @@ public final class MainActivity extends Activity {
         shell("home","","","");
         boolean introduced=preferences.getBoolean("intro_checkpoint_v1",false);
         String track=cpp?"C++":"C";
-        title(content,"Your workspace",30);
-        destination("Compiler","Write and run a C or C++ program","›_",this::studio);
-        destination("Learn C/C++","Explore lessons, examples and projects","◇",this::academy);
-
-        title(content,introduced?"Continue learning":"First lesson",20);
+        TextView heading=label("Your workspace",28,INK);
+        heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        heading.setLetterSpacing(-.035f);
+        heading.setPadding(0,dp(6),0,dp(18));
+        content.addView(heading);
+        destination("Compiler","Write and run code",true,this::studio);
+        destination("Learn C/C++","Lessons and projects",false,this::academy);
         if(introduced){
-            int index=preferences.getInt(courseKey()+":resume",0);
-            row(content,"↗",track+" foundations","Resume your saved lesson",true,()->lesson(index));
+            LessonScript.Lesson[] lessons=LessonScript.lessons(cpp);
+            int index=Math.max(0,Math.min(lessons.length-1,preferences.getInt(courseKey()+":resume",0)));
+            section("CONTINUE LEARNING");
+            row(content,String.valueOf(index+1),lessons[index].title,track+" foundations · Resume your saved lesson",true,()->lesson(index));
+            courseMeter(content,completed(),lessons.length);
         }else{
-            row(content,"↗","How does a program work?","Meet C and C++ in the introduction",true,this::programmingIntroduction);
+            section("FIRST LESSON");
+            row(content,"01","How does a program work?","Start the introduction",true,this::programmingIntroduction);
         }
     }
 
@@ -530,23 +571,34 @@ public final class MainActivity extends Activity {
         body(content,"Sample layout only. Issued awards include the learner’s verified result, date and certificate ID.");
     }
     /** One of the two primary home destinations: a large, quiet, native surface. */
-    private void destination(String heading,String subtitle,String glyph,Runnable open) {
-        LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.HORIZONTAL);tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPadding(dp(18),dp(16),dp(16),dp(16));tile.setMinimumHeight(dp(92));
-        tile.setElevation(dp(3));tile.setClickable(true);tile.setFocusable(true);
+    private void destination(String heading,String subtitle,boolean terminal,Runnable open) {
+        LinearLayout tile=new LinearLayout(this);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(dp(18),dp(12),dp(12),dp(12));
+        tile.setMinimumHeight(dp(114));
+        tile.setFocusable(true);
         tile.setContentDescription(heading+". "+subtitle);
-        LinearLayout badge=new LinearLayout(this);badge.setGravity(Gravity.CENTER);badge.setBackground(iconBadge());
-        TextView icon=label(glyph,20,MINT);icon.setGravity(Gravity.CENTER);icon.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);
-        badge.addView(icon,new LinearLayout.LayoutParams(-2,-2));
-        tile.addView(badge,new LinearLayout.LayoutParams(dp(52),dp(52)));
-        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);copy.setPadding(dp(16),0,dp(8),0);
-        TextView title=label(heading,19,INK);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));copy.addView(title);
-        copy.addView(label(subtitle,14,MUTED));
+        int[] colors=terminal
+            ? (light?new int[]{0xffd9f7ef,0xffb6ecdc}:new int[]{0xff133332,0xff194641})
+            : (light?new int[]{0xffeee8ff,0xffdfd3ff}:new int[]{0xff2c2246,0xff403061});
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);
+        bg.setCornerRadius(dp(22));
+        bg.setStroke(dp(1),light?0x14231d41:0x20ffffff);
+        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x22132430:0x30ffffff),bg,null));
+        LinearLayout copy=new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        TextView title=label(heading,21,INK);
+        title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        title.setLetterSpacing(-.025f);
+        copy.addView(title);
+        copy.addView(label(subtitle,14,light?0xff39455a:0xffe1e5f3));
         tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        TextView arrow=label("›",26,MINT);tile.addView(arrow,new LinearLayout.LayoutParams(dp(20),-2));
-        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x1a2f5fe8:0x33a8c6ff),glass(true),null));
+        int size=dp(getResources().getConfiguration().screenWidthDp<360?68:90);
+        tile.addView(new StudioArt(this,terminal),new LinearLayout.LayoutParams(size,size));
         tile.setOnClickListener(v->open.run());
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(14);content.addView(tile,params);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+        params.bottomMargin=dp(12);
+        content.addView(tile,params);
     }
     private GradientDrawable iconBadge() {
         GradientDrawable badge=new GradientDrawable();badge.setCornerRadius(dp(12));
@@ -731,22 +783,31 @@ public final class MainActivity extends Activity {
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(light?0xfffffbff:0xff100b19);
         LinearLayout stack=new LinearLayout(this);stack.setOrientation(LinearLayout.VERTICAL);root.addView(stack,new FrameLayout.LayoutParams(-1,-1));
         root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
-        stack.addView(topBar("editor"),new LinearLayout.LayoutParams(-1,dp(58)));
+        View toolbar=topBar("editor");
+        stack.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(52)));
         workspace=new FrameLayout(this);stack.addView(workspace,new LinearLayout.LayoutParams(-1,0,1));
 
         editorPane=new LinearLayout(this);editorPane.setOrientation(LinearLayout.VERTICAL);editorPane.setPadding(dp(14),dp(2),dp(14),dp(8));
         workspace.addView(editorPane,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout fileRow=new LinearLayout(this);fileRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView fileName=label(filename,17,INK);fileName.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));fileRow.addView(fileName,new LinearLayout.LayoutParams(0,-2,1));
+        TextView fileName=label(filename,17,INK);fileName.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));fileName.setSingleLine(true);
+        fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        fileName.setPadding(0,0,0,0);
+        LinearLayout fileInfo=new LinearLayout(this);
+        fileInfo.setOrientation(LinearLayout.VERTICAL);
+        fileInfo.addView(fileName);
+        saveStatus=label(scratch?"Local draft":project+" · Saved",12,MUTED);
+        saveStatus.setSingleLine(true);
+        saveStatus.setEllipsize(TextUtils.TruncateAt.END);
+        saveStatus.setPadding(0,0,0,0);
+        fileInfo.addView(saveStatus);
+        fileRow.addView(fileInfo,new LinearLayout.LayoutParams(0,-2,1));
         final Button[] languageRef=new Button[1];
         languageRef[0]=compactButton(filename.endsWith(".cpp")||filename.endsWith(".hpp")?"C++17":"C17",()->{
             if(!scratch){message("Language follows the file","Create or open a .c or .cpp file to choose the language. The scratch buffer can switch freely.");return;}
             filename=filename.endsWith(".cpp")?"main.c":"main.cpp";scratchFile=filename;editor.setSourceName(filename);fileName.setText(filename);languageRef[0].setText(filename.endsWith(".cpp")?"C++17":"C17");
             preferences.edit().putString("scratch_file",filename).apply();
-        });fileRow.addView(languageRef[0],new LinearLayout.LayoutParams(dp(76),dp(38)));editorPane.addView(fileRow);
-        LinearLayout meta=new LinearLayout(this);meta.setGravity(Gravity.CENTER_VERTICAL);
-        meta.addView(label(scratch?"SCRATCH  ·  FREE BUFFER":"PROJECT  ·  "+project,11,MINT),new LinearLayout.LayoutParams(0,-2,1));
-        saveStatus=label(scratch?"Not saved as a file":"Saved on this device",11,MUTED);meta.addView(saveStatus);editorPane.addView(meta);
+        });fileRow.addView(languageRef[0],new LinearLayout.LayoutParams(dp(76),dp(48)));editorPane.addView(fileRow);
         editorState=label("Preparing the compiler…",12,MINT);editorState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);editorPane.addView(editorState);
 
         HorizontalScrollView tools=new HorizontalScrollView(this);tools.setHorizontalScrollBarEnabled(false);
@@ -771,20 +832,22 @@ public final class MainActivity extends Activity {
 
         LinearLayout editorCard=new LinearLayout(this);editorCard.setOrientation(LinearLayout.VERTICAL);editorCard.setPadding(dp(2),dp(2),dp(2),dp(2));
         GradientDrawable editorBackground=new GradientDrawable();editorBackground.setColor(light?0xfff7f9ff:0xff0d172b);editorBackground.setCornerRadius(dp(16));editorBackground.setStroke(dp(1),light?0x225b78a8:0x336f9cdd);editorCard.setBackground(editorBackground);
-        editor=new CodeEditor(this,light);editor.setTextColor(INK);editor.setTextSize(preferences.getInt("font",15));editor.setTypeface(Typeface.MONOSPACE);editor.setGravity(Gravity.TOP|Gravity.START);editor.setPadding(dp(56),dp(12),dp(10),dp(12));editor.setBackgroundColor(Color.TRANSPARENT);editor.setMinLines(6);editor.setHorizontallyScrolling(true);editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ProjectStore.MAX_BYTES)});editor.setContentDescription("Source code editor for "+filename);editor.setHint("Start typing C or C++…");editor.setHintTextColor(light?0x667080a0:0x66a9bdd8);editor.setText(source);editor.setLineSpacing(dp(2),1f);
+        editor=new CodeEditor(this,light);editor.setTextColor(INK);editor.setTextSize(preferences.getInt("font",15));editor.setTypeface(Typeface.MONOSPACE);editor.setGravity(Gravity.TOP|Gravity.START);editor.setPadding(dp(56),dp(12),dp(10),dp(12));editor.setBackgroundColor(Color.TRANSPARENT);editor.setMinLines(6);editor.setHorizontallyScrolling(true);editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ProjectStore.MAX_BYTES)});editor.setContentDescription("Source code editor for "+filename);editor.setHint("Start typing C or C++…");editor.setHintTextColor(light?0xff52617a:0xff94a5bf);editor.setText(source);editor.setLineSpacing(dp(2),1f);
         editor.setSourceName(filename);
         editorPane.addView(editor.assistanceBar());
         editorCard.addView(editor,new LinearLayout.LayoutParams(-1,0,1));editorPane.addView(editorCard,new LinearLayout.LayoutParams(-1,0,1));
         highlight(editor.getText());
-        editor.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){}public void afterTextChanged(Editable s){if(highlighting)return;dirty=true;saveStatus.setText(scratch?"Scratch · saving locally":getString(R.string.saving));handler.removeCallbacks(autosave);handler.postDelayed(autosave,700);highlight(s);}});
+        editor.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){}public void afterTextChanged(Editable s){if(highlighting)return;dirty=true;saveStatus.setText(scratch?"Saving draft…":getString(R.string.saving));handler.removeCallbacks(autosave);handler.postDelayed(autosave,700);highlight(s);}});
 
-        stdinInput=new EditText(this);stdinInput.setTextColor(INK);stdinInput.setHintTextColor(MUTED);stdinInput.setHint("Program input (stdin, optional)");stdinInput.setContentDescription("Program standard input");stdinInput.setMinLines(1);stdinInput.setMaxLines(3);stdinInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(65536)});stdinInput.setBackground(glass(false));stdinInput.setPadding(dp(12),dp(6),dp(12),dp(6));
-        editorPane.addView(stdinInput,new LinearLayout.LayoutParams(-1,dp(46)));
+        stdinInput=new EditText(this);stdinInput.setTextColor(INK);stdinInput.setHintTextColor(MUTED);stdinInput.setHint("Program input (optional)");stdinInput.setContentDescription("Program standard input");stdinInput.setTextSize(15);stdinInput.setMinLines(1);stdinInput.setMaxLines(3);stdinInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(65536)});stdinInput.setBackground(glass(false));stdinInput.setPadding(dp(12),dp(6),dp(12),dp(6));
+        LinearLayout.LayoutParams inputParams=new LinearLayout.LayoutParams(-1,dp(48));
+        inputParams.topMargin=dp(6);
+        editorPane.addView(stdinInput,inputParams);
         if(!scratch){buildAll=new CheckBox(this);buildAll.setText("Build all project files");buildAll.setTextColor(MUTED);buildAll.setTextSize(12);editorPane.addView(buildAll);}else buildAll=null;
-        LinearLayout runRow=new LinearLayout(this);runRow.setPadding(0,dp(4),0,0);
-        Button files=compactButton("Files / Project",this::filesMenu);runRow.addView(files,new LinearLayout.LayoutParams(0,dp(50),1));
-        runButton=new Button(this);runButton.setText("Run");runButton.setAllCaps(false);runButton.setTextSize(16);runButton.setTextColor(Color.WHITE);runButton.setEnabled(false);
-        GradientDrawable runBackground=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff168e7a,0xff35c6a2});runBackground.setCornerRadius(dp(15));runButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff),runBackground,null));
+        LinearLayout runRow=new LinearLayout(this);runRow.setPadding(0,dp(6),0,0);
+        Button files=compactButton("Files",this::filesMenu);runRow.addView(files,new LinearLayout.LayoutParams(0,dp(50),1));
+        runButton=new Button(this);runButton.setText("Run");runButton.setAllCaps(false);runButton.setTextSize(16);runButton.setTextColor(Color.WHITE);runButton.setEnabled(false);runButton.setAlpha(.6f);
+        GradientDrawable runBackground=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff106c60,0xff09685b});runBackground.setCornerRadius(dp(15));runButton.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff),runBackground,null));
         LinearLayout.LayoutParams runParams=new LinearLayout.LayoutParams(0,dp(50),2);runParams.setMarginStart(dp(8));runRow.addView(runButton,runParams);editorPane.addView(runRow);
 
         outputPane=new LinearLayout(this);outputPane.setOrientation(LinearLayout.VERTICAL);outputPane.setPadding(dp(14),dp(2),dp(14),dp(10));outputPane.setVisibility(View.GONE);
@@ -803,7 +866,16 @@ public final class MainActivity extends Activity {
         runAgainButton=compactButton("Run again",this::runCurrent);outputActions.addView(runAgainButton,new LinearLayout.LayoutParams(0,dp(46),1));outputPane.addView(outputActions);
         workspace.addView(outputPane,new FrameLayout.LayoutParams(-1,-1));
 
-        stack.addView(bottomNav("editor"),new LinearLayout.LayoutParams(-1,-2));
+        View navigation=bottomNav("editor");
+        stack.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
+        // Reclaim vertical space when the IME opens or the phone is rotated.
+        stack.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            int height=b-t;
+            toolbar.setVisibility(height<dp(490)?View.GONE:View.VISIBLE);
+            navigation.setVisibility(height<dp(540)?View.GONE:View.VISIBLE);
+            fileRow.setVisibility(height<dp(360)?View.GONE:View.VISIBLE);
+            tools.setVisibility(height<dp(295)?View.GONE:View.VISIBLE);
+        });
         setContentView(root);
         setCompilerState("Checking the offline runtime…",false);
         runButton.setOnClickListener(v->runCurrent());
@@ -823,7 +895,12 @@ public final class MainActivity extends Activity {
         key.setTypeface(Typeface.MONOSPACE);
         key.setContentDescription(description);
         key.setTooltipText(description);
-        row.addView(key,new LinearLayout.LayoutParams(-2,dp(48)));
+        key.setTextSize(16);
+        key.setTextColor(INK);
+        key.setBackground(Design.pressable(this,Design.fill(this,light?0xffedeaf7:0xff261e36,10),0x447c66bc));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-2,dp(48));
+        params.setMarginEnd(dp(5));
+        row.addView(key,params);
     }
     private Button compactButton(String text,Runnable action) {
         Button b=new Button(this);b.setText(text);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(light?0xff0e6e62:0xffb9f4e8);b.setMinHeight(dp(40));b.setPadding(dp(10),0,dp(10),0);
@@ -833,7 +910,7 @@ public final class MainActivity extends Activity {
     private TextView outputText(){TextView t=label("",13,INK);t.setTypeface(Typeface.MONOSPACE);t.setTextIsSelectable(true);t.setPadding(0,dp(2),0,dp(8));return t;}
     private void setCompilerState(String text,boolean ready) {
         if(editorState!=null)editorState.setText(text);if(outputState!=null)outputState.setText(text);
-        if(runButton!=null)runButton.setEnabled(ready);if(runAgainButton!=null)runAgainButton.setEnabled(ready);
+        if(runButton!=null){runButton.setEnabled(ready);runButton.setAlpha(ready?1f:.6f);}if(runAgainButton!=null)runAgainButton.setEnabled(ready);
     }
     private void textSizeDialog() {
         new AlertDialog.Builder(this).setTitle("Editor text size").setItems(new String[]{"14 sp","16 sp","18 sp","20 sp","24 sp"},(d,w)->{int size=new int[]{14,16,18,20,24}[w];preferences.edit().putInt("font",size).apply();if(editor!=null)editor.setTextSize(size);}).show();
@@ -993,7 +1070,7 @@ public final class MainActivity extends Activity {
         String source=String.valueOf(editor.getText());
         if(scratch){
             scratchSource=source;preferences.edit().putString("scratch_source",source).putString("scratch_file",filename).apply();dirty=false;
-            if(saveStatus!=null)saveStatus.setText("Scratch · saved locally");if(notify)Toast.makeText(this,"Scratch saved on this device",Toast.LENGTH_SHORT).show();return true;
+            if(saveStatus!=null)saveStatus.setText("Draft saved");if(notify)Toast.makeText(this,"Scratch saved on this device",Toast.LENGTH_SHORT).show();return true;
         }
         try{store.write(filename,source);dirty=false;if(saveStatus!=null)saveStatus.setText(R.string.saved);if(notify)Toast.makeText(this,"Source saved",Toast.LENGTH_SHORT).show();return true;}catch(IOException e){dirty=true;if(saveStatus!=null)saveStatus.setText(R.string.save_failed);if(notify)error(e);return false;}
     }
@@ -1031,10 +1108,10 @@ public final class MainActivity extends Activity {
     private void languageHistory() {
         try{readStory("intro:history","Meet C and C++",asset("foundation/language-history.txt"),false,this::introductionCheckpoint,null,"");}catch(IOException e){error(e);}
     }
-    private RadioGroup practiceChoices(LinearLayout parent,String question,String... options) {
+    private RadioGroup practiceChoices(LinearLayout parent,String key,String question,String... options) {
         title(parent,question,19);
         RadioGroup group=new RadioGroup(this);
-        for(int i=0;i<options.length;i++) {
+        for(int i : MixedPractice.order(preferences,key,options.length)) {
             RadioButton button=new RadioButton(this);button.setId(View.generateViewId());button.setTag(i);
             button.setText(options[i]);button.setTextSize(16);button.setTextColor(INK);button.setMinHeight(dp(52));group.addView(button);
         }
@@ -1074,9 +1151,12 @@ public final class MainActivity extends Activity {
         bar.addView(back,new LinearLayout.LayoutParams(0,-2,1));
         TextView kind=label("CHECKPOINT",11,MUTED);kind.setLetterSpacing(.12f);bar.addView(kind);root.addView(bar);
         root.addView(label(title,14,MUTED));
-        RadioGroup choices=practiceChoices(root,question,options);
+        RadioGroup choices=practiceChoices(root,key,question,options);
         String selection=key+":selection";int saved=preferences.getInt(selection,-1);
-        if(saved>=0&&saved<choices.getChildCount())choices.check(choices.getChildAt(saved).getId());
+        if(saved>=0&&saved<choices.getChildCount()){
+            View previous=choices.findViewWithTag(Integer.valueOf(saved));
+            if(previous!=null)choices.check(previous.getId());
+        }
         root.addView(new View(this),new LinearLayout.LayoutParams(1,0,1));
         action(root,"Check",true,()->{
             int choice=selected(choices);if(choice<0)return;
@@ -1093,21 +1173,55 @@ public final class MainActivity extends Activity {
             readingBack=()->quizScreen(title,question,options,answer,reason,key,passed,review);
             if(firstSuccess)LearningFeedback.success(this,findViewById(android.R.id.content),preferences.getBoolean("success_sound",true),preferences.getBoolean("success_motion",true));
         });
-        Button check=(Button)root.getChildAt(root.getChildCount()-1);check.setEnabled(saved>=0);check.setAlpha(saved>=0?1f:.4f);
+        Button check=(Button)root.getChildAt(root.getChildCount()-1);check.setEnabled(selected(choices)>=0);check.setAlpha(check.isEnabled()?1f:.4f);
         choices.setOnCheckedChangeListener((group,id)->{int chosen=selected(group);preferences.edit().putInt(selection,chosen).apply();check.setEnabled(chosen>=0);check.setAlpha(chosen>=0?1f:.4f);});
         setContentView(root);
     }
     private String courseKey(){return cpp?"cpp-foundation":"c-foundation";}
     private String lessonKey(int index){return courseKey()+":"+index;}
-    private void academy() {
-        shell("academy","","","");
+    private void academy() { courseLibrary(false); }
+
+    private void courseLibrary(boolean practice) {
+        shell(practice?"practice":"academy","","","");
+        LinearLayout switcher=new LinearLayout(this);
+        switcher.setPadding(dp(4),dp(4),dp(4),dp(4));
+        switcher.setBackground(Design.fill(this,light?0xffeee9f5:0xff211a30,18));
+        for(int i=0;i<2;i++){
+            boolean labs=i==1, active=labs==practice;
+            Button tab=new Button(this);
+            tab.setAllCaps(false);
+            tab.setText(labs?"Practice":"Lessons");
+            tab.setTextSize(15);
+            tab.setTextColor(active?INK:MUTED);
+            tab.setSelected(active);
+            tab.setMinHeight(dp(48));
+            tab.setPadding(dp(4),dp(8),dp(4),dp(8));
+            tab.setBackground(Design.pressable(this,Design.fill(this,
+                    active?(light?Color.WHITE:0xff403155):Color.TRANSPARENT,14),0x338a6ca8));
+            tab.setOnClickListener(v->{if(!active)courseLibrary(labs);});
+            switcher.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        content.addView(switcher);
+        if(practice){
+            section("PRACTICE");
+            row(content,"5","Mixed practice","Five questions across different topics",true,
+                    ()->MixedPractice.open(this,preferences));
+            row(content,"{ }","Code labs","Read, predict and run examples",true,this::codeLabs);
+            row(content,"÷","Math into code","Try a worked calculation",true,this::mathLab);
+            row(content,"01","Algorithms","Plan a solution step by step",true,()->foundation(0));
+            section("YOUR PATH");
+            String language=cpp?"C++":"C";
+            row(content,"↗","Guided projects","Five projects after "+language+" foundations",true,this::projects);
+            row(content,"✓","Achievements",language+" course progress",true,this::achievements);
+            row(content,"+","C and C++ history","Where the languages came from",true,this::historyTimeline);
+            return;
+        }
         boolean introduced=preferences.getBoolean("intro_checkpoint_v1",false);
-        action(content,introduced?"Review the introduction":"Start the introduction",true,this::programmingIntroduction);
-        section("YOUR COURSES");
+        if(!introduced)action(content,"Start the introduction",true,this::programmingIntroduction);
+        section("FOUNDATIONS");
         courseTile(false);
         courseTile(true);
-        action(content,"Search courses & labs",false,this::searchCatalog);
-        action(content,"Practice & resources",false,this::practiceMenu);
+        if(introduced)action(content,"Review the introduction",false,this::programmingIntroduction);
     }
 
     private void searchCatalog() {
@@ -1163,12 +1277,6 @@ public final class MainActivity extends Activity {
         dialog.show();
     }
 
-    private void practiceMenu() {
-        String[] entries={"Algorithms and problem solving","Math into code","Code labs","C and C++ history","Guided projects","Achievements"};
-        Runnable[] destinations={()->foundation(0),this::mathLab,this::codeLabs,this::historyTimeline,this::projects,this::achievements};
-        new AlertDialog.Builder(this).setTitle("Practice & resources").setItems(entries,(dialog,index)->destinations[index].run()).show();
-    }
-
     private void courseTile(boolean language) {
         String key=language?"cpp-foundation":"c-foundation";
         LessonScript.Lesson[] lessons=LessonScript.lessons(language);
@@ -1179,6 +1287,7 @@ public final class MainActivity extends Activity {
             else if(nextLesson<0)nextLesson=i;
         }
         LinearLayout tile=panel(false);
+        tile.setPadding(dp(16),dp(11),dp(16),dp(10));
         LinearLayout top=new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView badge=label(language?"C++":"C",17,light?0xff5b3f9e:0xffd8c7ff);
@@ -1189,13 +1298,19 @@ public final class MainActivity extends Activity {
         LinearLayout copy=new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
         copy.setPadding(dp(12),0,0,0);
-        title(copy,language?"C++ foundations":"C foundations",19);
-        copy.addView(label(lessons.length+" lessons",14,MUTED));
+        TextView name=label(language?"C++ foundations":"C foundations",18,INK);
+        name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        name.setPadding(0,0,0,dp(2));
+        copy.addView(name);
+        TextView fraction=label(count+" of "+lessons.length+" complete",14,MUTED);
+        fraction.setPadding(0,0,0,0);
+        copy.addView(fraction);
         top.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         top.addView(label("›",22,MUTED));
         tile.addView(top);
         courseMeter(tile,count,lessons.length);
-        tile.addView(label(nextLesson<0?"Completed · revisit lessons":(count*100/lessons.length)+"% complete · Next: "+lessons[nextLesson].title,14,MUTED));
+        tile.addView(label(nextLesson<0?"Review lessons":"Next · "+lessons[nextLesson].title,14,MUTED));
+        tile.setBackground(Design.pressable(this,glass(false),0x338a6ca8));
         tile.setFocusable(true);
         tile.setOnClickListener(v->{
             cpp=language;
@@ -1205,11 +1320,19 @@ public final class MainActivity extends Activity {
     }
 
     private void courseMeter(LinearLayout parent,int count,int total) {
-        ProgressBar meter=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        meter.setMax(total);
-        meter.setProgress(count);
-        meter.setProgressTintList(ColorStateList.valueOf(settings().contains("appearance_accent")?MINT:(light?0xff886100:0xffffbd39)));
-        meter.setProgressBackgroundTintList(ColorStateList.valueOf(light?0xffe8e2ed:0xff3a2b4c));
+        View meter=new View(this){
+            private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas){
+                if(total<1)return;
+                float step=getWidth()/(float)total;
+                float gap=Math.min(dp(4),step*.2f);
+                for(int i=0;i<total;i++){
+                    paint.setColor(i<count?MINT:(light?0xffded9ee:0xff493b5d));
+                    canvas.drawRoundRect(i*step,0,(i+1)*step-gap,getHeight(),dp(3),dp(3),paint);
+                }
+            }
+        };
+        meter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         meter.setContentDescription(count+" of "+total+" lessons complete");
         LinearLayout.LayoutParams dims=new LinearLayout.LayoutParams(-1,dp(6));
         dims.topMargin=dp(12);
@@ -1289,6 +1412,9 @@ public final class MainActivity extends Activity {
                 if(correct) edit.putBoolean(key+":answer:"+position,true);
                 edit.apply();
             }
+            @Override public int[] order(int position,int count){
+                return MixedPractice.order(lessonPreferences,key+":check:"+position,count);
+            }
             @Override public int firstAttempt(int position){return lessonPreferences.getInt(key+":first:"+position,-1);}
             @Override public String prediction(int position){return lessonPreferences.getString(key+":prediction:"+position,"");}
             @Override public void prediction(int position,String value){lessonPreferences.edit().putString(key+":prediction:"+position,value).apply();}
@@ -1351,13 +1477,30 @@ public final class MainActivity extends Activity {
         }catch(IOException e){error(e);}
     }
     private void achievements() {
-        shell("achievements","ACADEMY  /  ACHIEVEMENTS","See your progress.","Every concept understood is a step forward.");LinearLayout p=panel(true);title(p,completed()+" / 10",40);body(p,(cpp?"C++":"C")+" practice checks completed on this device.");
-        title(p,completed()==10?"Foundation finisher":"Building your foundation",22);body(p,"Practice achievements record local learning progress. They are not accredited qualifications or signed certificates.");
-        LinearLayout exams=panel(false);title(exams,"Certificate exams",22);body(exams,"Not available in this build. Certificate exams require a server-authorized timed attempt, trusted assessment, and protected credential signing. No payment or certificate claim is offered here.");action(content,"Return to pathway",true,this::academy);
+        shell("achievements","","Achievements","");
+        int total=LessonScript.lessons(cpp).length, done=completed();
+        LinearLayout summary=panel(true);
+        title(summary,(cpp?"C++":"C")+" foundations",22);
+        title(summary,done+" / "+total,34);
+        courseMeter(summary,done,total);
+        body(summary,done==total?"All lesson checkpoints passed.":"Lessons completed on this device.");
+        action(summary,done==total?"Open guided projects":"Continue course",true,()->{
+            if(done==total)projects();else courseMap();
+        });
+        section("CERTIFICATES");
+        body(content,"Course progress is separate from certification. Online certificate exams are currently unavailable.");
     }
     private void projects() {
-        shell("projects","ACADEMY  /  GUIDED PROJECTS","Put it together.","Five practical exercises after your foundation course.");
-        if(completed()<10){LinearLayout p=panel(true);title(p,"Build your foundation first",23);body(p,"Complete the 10 practice checks in this language to unlock project briefs. No purchase or certificate is required.");action(p,"Return to lessons",true,this::academy);return;}
+        shell("projects","","Guided projects",(cpp?"C++":"C")+" foundations");
+        int total=LessonScript.lessons(cpp).length, done=completed();
+        if(done<total){
+            LinearLayout summary=panel(true);
+            title(summary,"Complete your course",22);
+            body(summary,done+" of "+total+" lessons complete. Finish this track to unlock all five projects.");
+            courseMeter(summary,done,total);
+            action(summary,"Continue course",true,this::courseMap);
+            return;
+        }
         String[] names={"Calculator","Educational login","Student results","ATM simulator","Library management"};
         String[] ids={"calculator","login","grades","atm","library"};
         for(int i=0;i<names.length;i++){final String id=ids[i],name=names[i];row(content,"›",name,"Project guide",true,()->projectGuide(id,name));}

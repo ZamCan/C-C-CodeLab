@@ -17,7 +17,11 @@ jobs:
           node-version: '22'
       - name: Verify reviewed artifacts
         run: python3 tools/verify_toolchain.py
+      - name: Check repeat runs and build invalidation
+        run: node tools/test_build_cache.cjs
       - name: Compile and execute real C and C++
         run: node --v8-pool-size=1 --wasm-num-compilation-tasks=1 tools/test_packaged_compiler.cjs
       - name: Compile and execute every authored lesson example
         run: node --v8-pool-size=1 --wasm-num-compilation-tasks=1 tools/test_packaged_compiler.cjs --curriculum
+      - name: Run both solutions for every guided project
+        run: node --v8-pool-size=1 --wasm-num-compilation-tasks=1 tools/test_packaged_compiler.cjs --projects
