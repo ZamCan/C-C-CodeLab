@@ -25,6 +25,22 @@ public final class LearningFeedback {
     public static final String PREF_HAPTICS = "success_vibration";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    // Package-private instrumentation seam. No listener or data collection in normal use.
+    interface DispatchObserver { void dispatched(DispatchEvent event); }
+    static final class DispatchEvent {
+        final boolean celebration,soundEnabled,motionEnabled,hapticsEnabled;
+        final boolean soundAttempted,motionStarted,hapticsAttempted;
+        final float alpha,scaleX,translationY;
+        DispatchEvent(boolean celebration,boolean soundEnabled,boolean motionEnabled,boolean hapticsEnabled,
+                boolean soundAttempted,boolean motionStarted,boolean hapticsAttempted,float alpha,float scaleX,float translationY){
+            this.celebration=celebration;this.soundEnabled=soundEnabled;this.motionEnabled=motionEnabled;
+            this.hapticsEnabled=hapticsEnabled;this.soundAttempted=soundAttempted;
+            this.motionStarted=motionStarted;this.hapticsAttempted=hapticsAttempted;this.alpha=alpha;this.scaleX=scaleX;this.translationY=translationY;
+        }
+    }
+    private static volatile DispatchObserver dispatchObserverForTesting;
+    static void setDispatchObserverForTesting(DispatchObserver observer){dispatchObserverForTesting=observer;}
+
     private LearningFeedback() {}
 
     public static void configureClicks(View view, boolean enabled) {
@@ -56,14 +72,29 @@ public final class LearningFeedback {
         // Post after the correct/complete state is mounted. Never play a cue from a detached result.
         feedback.post(()->{
             if(!feedback.isAttachedToWindow() || !feedback.isShown()) return;
-            if(motion && ValueAnimator.areAnimatorsEnabled()) {
+            boolean motionStarted=motion && ValueAnimator.areAnimatorsEnabled();
+            if(motionStarted) {
                 feedback.animate().cancel();
-                feedback.setAlpha(.55f); feedback.setScaleX(.98f); feedback.setScaleY(.98f);
-                feedback.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setDuration(celebration?360:260).start();
+                feedback.setAlpha(celebration?.45f:.55f);
+                feedback.setScaleX(celebration?.94f:.98f);
+                feedback.setScaleY(celebration?.94f:.98f);
+                if(celebration) feedback.setTranslationY(10f*feedback.getResources().getDisplayMetrics().density);
             }
-            if(soundAvailable(context,sound)) playTone(context,celebration);
-            if(hapticsAvailable(context,feedback,haptics)) vibrate(context,feedback,celebration);
+            float startingAlpha=feedback.getAlpha(),startingScale=feedback.getScaleX(),
+                    startingTranslation=feedback.getTranslationY();
+            if(motionStarted) {
+                android.view.ViewPropertyAnimator transition=feedback.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                        .setDuration(celebration?480:260);
+                if(celebration) transition.translationY(0f).setInterpolator(new android.view.animation.DecelerateInterpolator());
+                transition.start();
+            }
+            boolean soundAttempted=soundAvailable(context,sound);
+            boolean hapticsAttempted=hapticsAvailable(context,feedback,haptics);
+            if(soundAttempted) playTone(context,celebration);
+            if(hapticsAttempted) vibrate(context,feedback,celebration);
+            DispatchObserver observer=dispatchObserverForTesting;
+            if(observer!=null) observer.dispatched(new DispatchEvent(celebration,sound,motion,haptics,
+                    soundAttempted,motionStarted,hapticsAttempted,startingAlpha,startingScale,startingTranslation));
         });
     }
 
