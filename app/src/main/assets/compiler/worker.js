@@ -22,7 +22,8 @@ self.onmessage = async event => {
       postMessage({type:'ready'});
       return;
     }
-    await compileProject(event.data, readAsset, message => postMessage(message));
+    await compileProject(event.data, readAsset, message => postMessage(message), event.data.linked,
+      bytes => postMessage({type:'linked', bytes}, [bytes.buffer]));
   } catch (error) {
     postMessage({type:'failure', message:error.message, exitCode:typeof error.code === 'number' ? error.code : null});
   }

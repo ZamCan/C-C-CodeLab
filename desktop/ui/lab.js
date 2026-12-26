@@ -340,22 +340,28 @@ function start() {
     $('run').textContent = '■　Stop';
     $('run').className = 'busy';
     $('phase').textContent = 'Starting…';
+    delete $('phase').dataset.reused;
     const started = performance.now();
     $('elapsed').textContent = '0 s';
     elapsedTimer = setInterval(() => {
       $('elapsed').textContent = Math.floor((performance.now() - started) / 1000) + ' s';
     }, 1000);
     const w = (worker = new Worker('compiler/worker.js'));
+    const build = prepareBuild({ files: { ['main.' + lang]: code.value }, stdin: stdin.value });
     timer = setTimeout(() => fail('Build exceeded two minutes'), 120000);
-    w.onerror = (e) => fail(e.message || 'Compiler could not load');
+    w.onerror = (e) => {
+      if (w === worker) fail(e.message || 'Compiler could not load');
+    };
     w.onmessage = (e) => {
       if (w !== worker) return;
       const v = e.data;
+      if (build.capture(v)) return;
       if (v.type === 'phase') {
         $('phase').textContent = { compile: 'Compiling…', link: 'Linking…', run: 'Running…' }[
           v.phase
         ];
         if (v.phase === 'run') {
+          $('phase').dataset.reused = String(v.reused);
           clearTimeout(timer);
           timer = setTimeout(() => fail('Program exceeded three seconds.'), 3000);
         }
@@ -371,7 +377,7 @@ function start() {
         else finish('Exit ' + v.exitCode);
       }
     };
-    w.postMessage({ files: { ['main.' + lang]: code.value }, stdin: stdin.value });
+    w.postMessage(build.request);
   } catch (e) {
     fail(e.message);
   }

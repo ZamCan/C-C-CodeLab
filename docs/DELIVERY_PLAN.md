@@ -1,5 +1,10 @@
 # Engineering delivery ledger — ZamCan Academy
 
+## December 26, 2026 • Repeat runs
+
+- The December 25 TECNO BF7 check measured 51–55 seconds for short C++ programs. A second run in the same editor can now reuse the last linked program when only input changes. It still starts a new worker with fresh memory, files and output. Any source or header change triggers a build. The cache stays in memory and holds at most one program up to 4 MiB.
+- Run `node tools/test_build_cache.cjs` and compare the **C++ streams** and **C++ new input** durations in Compiler self-test on the same device. The second run checks fresh input, stdout, stderr and actual reuse. The cold build still needs measurement. The earlier seven-case reports predate this eighth case.
+
 ## December 25, 2026 • Candidate checks
 
 - **Mixed practice** — Open Courses → Practice on Android or the Mixed practice button above the desktop lesson list. Verify five different topics, resume after a selection and after grading, then start a new round and check that no previous question repeats. The bank is shared. The Android unit tests include `ChoiceOrderTest`. Run `node desktop/test-practice.cjs` for the bank checks and 1,000 random rounds, then run the packaged desktop tests for interaction and scoring. These exercises are separate from certification.

@@ -36,7 +36,8 @@ public class PackagedCompilerTest {
             assertTrue(result, result.contains("PASS C input / output"));
             assertTrue(result, result.contains("PASS C++ containers"));
             assertTrue(result, result.contains("PASS C++ streams"));
-            assertTrue(result, result.contains("Observed passes: 7 / 7."));
+            assertTrue(result, result.contains("PASS C++ new input"));
+            assertTrue(result, result.contains("Observed passes: 8 / 8."));
         }
     }
 

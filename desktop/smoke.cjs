@@ -147,7 +147,7 @@ process.chdir(qa);
           '#include <stdio.h>\nint main(){int n;scanf("%d",&n);printf("%d",n*2);return 0;}',
           '42',
         ],
-        ['cpp', '#include <iostream>\nint main(){std::cout<<"Desktop C++";}', 'Desktop C++'],
+        ['cpp', '#include <iostream>\nint main(){int n;std::cin>>n;std::cout<<"Desktop C++ "<<n;}', 'Desktop C++ 21'],
         ['c', 'int main(){ return missing_symbol; }', 'missing_symbol'],
       ]) {
         await get('#' + lang).click();
@@ -163,6 +163,14 @@ process.chdir(qa);
         console.log(lang, await get('#phase').innerText(), output.slice(0, 250));
         assert(output.includes(expected));
         if (expected !== 'missing_symbol') assert.equal(await get('#phase').innerText(), 'Exit 0');
+        if (lang === 'cpp') {
+          await get('#stdin').fill('37\n');
+          await get('#run').click();
+          await pg.waitForFunction(() => !document.querySelector('#run').classList.contains('busy'));
+          assert.equal(await get('#phase').innerText(), 'Exit 0');
+          assert.equal((await get('#out').innerText()).trim(), 'Desktop C++ 37');
+          assert.equal(await get('#phase').getAttribute('data-reused'), 'true');
+        }
       }
       await pg.reload();
       await pg.waitForSelector('#list button');
