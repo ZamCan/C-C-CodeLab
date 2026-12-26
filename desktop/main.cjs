@@ -1,5 +1,6 @@
 const { app, BrowserWindow, protocol, session, net, dialog } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const { name, productName } = require('./package.json');
 app.setName(productName);
@@ -23,7 +24,16 @@ app.whenReady().then(() => {
     if (!parts.every((p) => /^[A-Za-z0-9_.-]+$/.test(p) && p !== '.' && p !== '..'))
       return new Response(null, { status: 403 });
     try {
-      let r = await net.fetch(pathToFileURL(path.join(root, ...parts)).href);
+      // Validate resolved paths, not only URL components: a symlink or junction
+      // in packaged assets must not allow this privileged protocol to read elsewhere.
+      const realRoot = await fs.realpath(root);
+      const candidate = await fs.realpath(path.join(realRoot, ...parts));
+      const relative = path.relative(realRoot, candidate);
+      // Native path.relative performs case-insensitive comparison on Windows.
+      if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative))
+        return new Response(null, { status: 403 });
+      if (!(await fs.stat(candidate)).isFile()) return new Response(null, { status: 404 });
+      let r = await net.fetch(pathToFileURL(candidate).href);
       const headers = new Headers(r.headers);
       if (/\.(mjs|js)$/.test(u.pathname)) headers.set('Content-Type', 'text/javascript');
       if (u.pathname.endsWith('.wasm')) headers.set('Content-Type', 'application/wasm');
