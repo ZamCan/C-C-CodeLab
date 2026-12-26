@@ -61,6 +61,19 @@ final class Design {
     static int faint(boolean light) { return light ? DAY_FAINT : NIGHT_FAINT; }
     static int accent(boolean light) { return light ? DAY_ACCENT : NIGHT_ACCENT; }
     static int accentSoft(boolean light) { return light ? DAY_ACCENT_SOFT : NIGHT_ACCENT_SOFT; }
+    static int accent(Context context,boolean light) {
+        return AppAppearance.color(AppAppearance.choice(context.getSharedPreferences("academy",Context.MODE_PRIVATE)),light);
+    }
+    static int accentSoft(Context context,boolean light) {
+        int base=surfaceHigh(light),color=accent(context,light);
+        float amount=light?.13f:.20f;
+        return android.graphics.Color.rgb(Math.round(android.graphics.Color.red(base)*(1-amount)+android.graphics.Color.red(color)*amount),
+                Math.round(android.graphics.Color.green(base)*(1-amount)+android.graphics.Color.green(color)*amount),
+                Math.round(android.graphics.Color.blue(base)*(1-amount)+android.graphics.Color.blue(color)*amount));
+    }
+    static int accentForeground(Context context,boolean light) {
+        return android.graphics.Color.luminance(accent(context,light))>.43f?0xff171022:0xffffffff;
+    }
     static int amber(boolean light) { return light ? DAY_AMBER : NIGHT_AMBER; }
     static int code(boolean light) { return light ? DAY_CODE : NIGHT_CODE; }
     static int danger(boolean light) { return light ? DAY_DANGER : NIGHT_DANGER; }
@@ -110,9 +123,9 @@ final class Design {
 
     static Button primary(Context context, boolean light, String label) {
         Button button = baseButton(context, label);
-        button.setTextColor(light ? 0xffffffff : 0xff04231c);
+        button.setTextColor(accentForeground(context,light));
         button.setBackground(pressable(context,
-                fill(context, accent(light), 14), 0x55ffffff));
+                fill(context, accent(context,light), 14), 0x55ffffff));
         button.setMinHeight(dp(context, 54));
         return button;
     }
@@ -128,7 +141,7 @@ final class Design {
 
     static Button quiet(Context context, boolean light, String label) {
         Button button = baseButton(context, label);
-        button.setTextColor(accent(light));
+        button.setTextColor(accent(context,light));
         button.setBackground(pressable(context,
                 outlined(context, light ? 0x00ffffff : 0x00101826, 12, line(light)), 0x3396b8ff));
         button.setMinHeight(dp(context, 48));

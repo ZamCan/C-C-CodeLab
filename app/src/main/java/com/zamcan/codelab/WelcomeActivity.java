@@ -101,13 +101,13 @@ public final class WelcomeActivity extends Activity {
         wordmark.setPadding(0, Design.dp(this, 18), 0, 0);
         lockup.addView(wordmark);
 
-        TextView track = Design.eyebrow(this, "C & C++ ACADEMY", Design.accent(light));
+        TextView track = Design.eyebrow(this, "C & C++ ACADEMY", Design.accent(this,light));
         track.setPadding(0, Design.dp(this, 8), 0, Design.dp(this, 12));
         lockup.addView(track);
 
         View rule = new View(this);
         GradientDrawable ruleShape = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Design.accent(light), 0x0062e2c2});
+                new int[]{Design.accent(this,light), 0x0062e2c2});
         ruleShape.setCornerRadius(Design.dp(this, 2));
         rule.setBackground(ruleShape);
         lockup.addView(rule, new LinearLayout.LayoutParams(Design.dp(this, 64), Design.dp(this, 3)));
@@ -135,7 +135,7 @@ public final class WelcomeActivity extends Activity {
         android.widget.Button guest = Design.primary(this, light, "Continue as guest");
         guest.setContentDescription("Continue as guest. Learning progress is stored on this device.");
         guest.setOnClickListener(v -> {
-            getSharedPreferences("academy", MODE_PRIVATE).edit().putBoolean("guest_entered",true).apply();
+            getSharedPreferences("academy", MODE_PRIVATE).edit().putBoolean("guest_entered",true).putBoolean("guest_mode",true).apply();
             enterWorkspace();
         });
         LinearLayout.LayoutParams guestParams = new LinearLayout.LayoutParams(-1, -2);
@@ -175,6 +175,7 @@ public final class WelcomeActivity extends Activity {
         label.setPadding(Design.dp(this, 12), 0, 0, 0);
         button.addView(label);
         button.setOnClickListener(v -> {
+            getSharedPreferences("academy",MODE_PRIVATE).edit().putBoolean("guest_mode",false).putBoolean("guest_entered",true).apply();
             Intent workspace = new Intent(this, MainActivity.class);
             startActivity(workspace);
             startActivity(new Intent(this, GoogleSignInActivity.class));

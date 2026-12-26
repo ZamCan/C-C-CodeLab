@@ -15,7 +15,7 @@ import io.appwrite.services.Account;
  * trusted to authorize cloud access.</p>
  */
 public final class CodeLabAccount {
-    static final String ENDPOINT = "https://cloud.appwrite.io/v1";
+    static final String ENDPOINT = "https://fra.cloud.appwrite.io/v1";
     static final String PROJECT = "codelab-zamcan";
     private static volatile CodeLabAccount instance;
     private final Account account;
@@ -43,6 +43,8 @@ public final class CodeLabAccount {
 
     public interface Result {
         void authenticated(String verifiedUserId);
+        /** Existing sync callers only need the id; UI may use server-verified display metadata. */
+        default void authenticated(String verifiedUserId,String name,String email){authenticated(verifiedUserId);}
         void unauthenticated(String reason);
         default void unavailable(String reason) { unauthenticated(reason); }
     }
@@ -75,10 +77,55 @@ public final class CodeLabAccount {
                     callback.unauthenticated("Invalid authenticated user identifier");
                     return;
                 }
-                callback.authenticated(id);
+                User<?> profile=(User<?>)user;
+                callback.authenticated(id,profile.getName(),profile.getEmail());
             }));
         } catch (AppwriteException e) {
             callback.unavailable(e.getMessage());
         }
+    }
+    /** Optional avatar for a verified current Google session. */
+    public interface PhotoResult { void loaded(android.graphics.Bitmap photo); }
+    private static final java.util.concurrent.Executor PHOTO_WORKER=java.util.concurrent.Executors.newSingleThreadExecutor();
+    public void loadGooglePhoto(String verifiedUserId,PhotoResult callback){
+        try{
+            account.getSession("current",new CoroutineCallback<>((value,error)->{
+                if(error!=null||!(value instanceof io.appwrite.models.Session)){callback.loaded(null);return;}
+                loadPhotoFromSession(verifiedUserId,(io.appwrite.models.Session)value,true,callback);
+            }));
+        }catch(RuntimeException ignored){callback.loaded(null);}
+    }
+    private void loadPhotoFromSession(String owner,io.appwrite.models.Session session,boolean refresh,PhotoResult callback){
+        if(owner==null||!owner.equals(session.getUserId())||!"google".equals(session.getProvider())
+                ||session.getProviderUid()==null||session.getProviderUid().isEmpty()){callback.loaded(null);return;}
+        PHOTO_WORKER.execute(()->{
+            String token=session.getProviderAccessToken();
+            if(token==null||token.isEmpty()){
+                try{
+                    account.listIdentities(new CoroutineCallback<>((value,error)->{
+                        if(error!=null||!(value instanceof io.appwrite.models.IdentityList)){callback.loaded(null);return;}
+                        for(io.appwrite.models.Identity identity:((io.appwrite.models.IdentityList)value).getIdentities()){
+                            if(!owner.equals(identity.getUserId())||!"google".equals(identity.getProvider())
+                                    ||!session.getProviderUid().equals(identity.getProviderUid()))continue;
+                            PHOTO_WORKER.execute(()->callback.loaded(GoogleProfilePhoto.fetch(identity.getProviderAccessToken(),identity.getProviderUid()).bitmap));
+                            return;
+                        }
+                        callback.loaded(null);
+                    }));
+                }catch(RuntimeException ignored){callback.loaded(null);}
+                return;
+            }
+            GoogleProfilePhoto.Result result=GoogleProfilePhoto.fetch(token,session.getProviderUid());
+            if(refresh&&result.expired&&session.getProviderRefreshToken()!=null&&!session.getProviderRefreshToken().isEmpty()){
+                try{
+                    account.updateSession(session.getId(),new CoroutineCallback<>((value,error)->{
+                        if(error!=null||!(value instanceof io.appwrite.models.Session)){callback.loaded(null);return;}
+                        loadPhotoFromSession(owner,(io.appwrite.models.Session)value,false,callback);
+                    }));
+                }catch(RuntimeException ignored){callback.loaded(null);}
+                return;
+            }
+            callback.loaded(result.bitmap);
+        });
     }
 }

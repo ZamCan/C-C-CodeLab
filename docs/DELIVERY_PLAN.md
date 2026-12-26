@@ -351,3 +351,9 @@ no Android device/emulator was available, so on-device launch and screenshot rev
 ### Native lesson checkpoints and completion
 
 Building on `2a22585`, the authored C and C++ lessons require a saved opening prediction. Skip advances through reading to the next question. The footer checks a selected answer before enabling progression. The completion screen distinguishes first-attempt accuracy from eventual mastery and accumulates focused study time across visits. Previously completed checkpoints without a recorded first attempt are excluded from accuracy. Android instrumentation covers a complete lesson with a wrong answer, a retry, a correct answer and a measured 50% result.
+
+## 2026-12-26 — textbook and exam preparation
+
+- The existing ZamCan Nexus Worker and D1 binding `DB` (`zamcan-codelab-certification`) are preserved. Public /health returned preview_only=true, exams_enabled=false, credential_issuance=false, authentication=false. No cloud deployment, production data write, migration, billing or flag change was performed.
+- The public app contains formative exercises. Certification questions and answer keys are held separately. Migration 0004 only adds source reference metadata. Live use requires independent academic review, a larger pool of questions and practical assessment.
+- The public test suite uses synthetic records. Private exam review is separate. No eligibility data or live exam access was created.

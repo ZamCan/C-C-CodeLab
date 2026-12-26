@@ -16,3 +16,7 @@ backend/.env*
 
 # Local design reference extraction (never committed)
 .design-reference/
+
+# Keep private exam drafts and their local test fixtures out of public history.
+/backend/src/textbook-exam-bank.mjs
+/backend/test/textbook-exam-bank.test.mjs

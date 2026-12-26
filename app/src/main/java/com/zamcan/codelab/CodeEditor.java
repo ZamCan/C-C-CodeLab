@@ -19,7 +19,7 @@ public final class CodeEditor extends AppCompatEditText {
     private final Paint gutter=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gutterBackground=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint currentLine=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private boolean changing, cpp;
+    private boolean changing, cpp, assistanceSuppressed;
     private final LinearLayout assistance, words;
     private final HorizontalScrollView suggestions;
     private final TextView advisory;
@@ -47,8 +47,8 @@ public final class CodeEditor extends AppCompatEditText {
         suggestions=new HorizontalScrollView(context);
         suggestions.setHorizontalScrollBarEnabled(false);
         words=new LinearLayout(context);
-        suggestions.addView(words);
-        assistance.addView(suggestions);
+        suggestions.addView(words,new android.widget.FrameLayout.LayoutParams(-2,-2));
+        assistance.addView(suggestions,new LinearLayout.LayoutParams(-1,-2));
         advisory=new TextView(context);
         advisory.setTextSize(13);
         advisory.setTextColor(light?0xff883d12:0xffffc48e);
@@ -89,6 +89,10 @@ public final class CodeEditor extends AppCompatEditText {
     }
 
     public View assistanceBar() {return assistance;}
+    public void setAssistanceSuppressed(boolean value) {
+        if(assistanceSuppressed==value)return;
+        assistanceSuppressed=value;refreshAssistance();
+    }
 
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
 
@@ -116,6 +120,7 @@ public final class CodeEditor extends AppCompatEditText {
     private void refreshAssistance(){
         Editable source=getText();
         if(source==null)return;
+        if(assistanceSuppressed){assistance.setVisibility(GONE);return;}
         words.removeAllViews();
         int cursor=getSelectionStart();
         if(isFocused() && cursor>=0 && cursor==getSelectionEnd()){

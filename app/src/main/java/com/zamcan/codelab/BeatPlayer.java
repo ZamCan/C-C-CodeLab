@@ -19,8 +19,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * The lesson surface: one beat at a time, a stable progress rail, Back/Next, and mandatory
- * prediction and check beats. Next never jumps to a different topic by itself — it continues the
+ * The lesson surface: one beat at a time, a stable progress rail, Back/Next, and guided
+ * runnable output practice and required knowledge checks. Next never jumps to a different topic by itself — it continues the
  * current narrative, which is exactly what the authored beat sequence encodes.
  */
 public final class BeatPlayer extends FrameLayout {
@@ -38,6 +38,13 @@ public final class BeatPlayer extends FrameLayout {
         boolean bookmarked();
         void bookmarked(boolean value);
         void openCompiler(String asset, boolean cpp);
+        default void openCompiler(String asset, boolean cpp, String prediction) {
+            openCompiler(asset, cpp);
+        }
+        default void openCompiler(String asset, boolean cpp, String prediction, String sampleInput) {
+            openCompiler(asset, cpp, prediction);
+        }
+        default void openBookSection(String unitId) {}
         void closed();
         void finished(Result result);
     }
@@ -55,6 +62,7 @@ public final class BeatPlayer extends FrameLayout {
 
     private final boolean light;
     private final LessonScript.Lesson lesson;
+    private final CourseGuide guide;
     private final boolean cpp;
     private final Session session;
     private final TextView heading;
@@ -66,7 +74,6 @@ public final class BeatPlayer extends FrameLayout {
     private final Button next;
     private final Button bookmark;
     private final Button skip;
-    private android.widget.EditText prediction;
     private long activeSince = -1;
     private int index;
     private int selected = -1;
@@ -80,6 +87,7 @@ public final class BeatPlayer extends FrameLayout {
         super(context);
         this.light = light;
         this.lesson = lesson;
+        this.guide = CourseGuide.forLesson(lesson.id());
         this.cpp = cpp;
         this.session = session;
         setBackgroundColor(Design.bg(light));
@@ -198,12 +206,11 @@ public final class BeatPlayer extends FrameLayout {
             if (selected >= 0) resolve(selected, beat);
             return;
         }
-        if (beat.kind == Beat.Kind.HOOK && prediction.getText().toString().trim().isEmpty()) return;
         move(1);
     }
 
     private static boolean required(Beat beat) {
-        return beat.scored() || beat.kind == Beat.Kind.HOOK;
+        return beat.scored();
     }
 
     @Override protected void onAttachedToWindow() {
@@ -246,10 +253,9 @@ public final class BeatPlayer extends FrameLayout {
         Beat beat = lesson.beats[index];
         selected = -1;
         resolved = session.answered(index);
-        prediction = null;
 
         heading.setText(lesson.title);
-        railLabel.setText("LESSON " + (index + 1) + " OF " + lesson.beats.length + "  ·  " + beat.label().toUpperCase(java.util.Locale.ENGLISH));
+        railLabel.setText("LESSON " + (index + 1) + " OF " + lesson.beats.length + "  ·  " + (beat.kind == Beat.Kind.HOOK ? "START HERE" : beat.label().toUpperCase(java.util.Locale.ENGLISH)));
         buildRail();
 
         canvas.removeAllViews();
@@ -259,31 +265,18 @@ public final class BeatPlayer extends FrameLayout {
 
         switch (beat.kind) {
             case HOOK:
-                canvas.addView(eyebrow("QUESTION", Design.amber(light)));
-                canvas.addView(prose(beat.text, 21, Design.ink(light)));
-                prediction = new android.widget.EditText(getContext());
-                prediction.setHint("Your prediction");
-                prediction.setTextColor(Design.ink(light));
-                prediction.setHintTextColor(Design.muted(light));
-                prediction.setMaxLines(3);
-                prediction.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
-                prediction.setText(session.prediction(index));
-                prediction.addTextChangedListener(new android.text.TextWatcher() {
-                    public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
-                    public void onTextChanged(CharSequence s,int start,int before,int count) {
-                        session.prediction(index,s.toString());
-                        enableAction(!s.toString().trim().isEmpty());
-                    }
-                    public void afterTextChanged(android.text.Editable s) {}
-                });
-                canvas.addView(prediction);
+                canvas.addView(eyebrow("START HERE", Design.accent(getContext(),light)));
+                if (guide != null) canvas.addView(CourseGuideView.preview(getContext(), light, guide));
+                addBookLinks();
+                canvas.addView(eyebrow("CONTEXT", Design.muted(light)));
+                canvas.addView(prose(beat.text, 17, Design.ink(light)));
                 break;
             case DIALOGUE:
-                canvas.addView(eyebrow("DIALOGUE", Design.accent(light)));
+                canvas.addView(eyebrow("DIALOGUE", Design.accent(getContext(),light)));
                 canvas.addView(dialogue(beat.speaker, beat.text));
                 break;
             case DEFINITION:
-                canvas.addView(eyebrow("DEFINITION", Design.accent(light)));
+                canvas.addView(eyebrow("DEFINITION", Design.accent(getContext(),light)));
                 canvas.addView(prose(beat.text, 17, Design.ink(light)));
                 break;
             case EXPLAIN:
@@ -302,9 +295,10 @@ public final class BeatPlayer extends FrameLayout {
                 break;
             }
             case CODE: {
-                canvas.addView(eyebrow("EXAMPLE", Design.accent(light)));
-                addCode(beat.source);
-                if (beat.output != null && !beat.output.isEmpty()) {
+                canvas.addView(eyebrow("EXAMPLE", Design.accent(getContext(),light)));
+                boolean loaded = addCode(beat.source);
+                if (loaded) addOutputPractice(beat.source, beat.output != null && !beat.output.isEmpty());
+                if (loaded && beat.output != null && !beat.output.isEmpty()) {
                     TextView out = Design.text(getContext(), "Output\n" + beat.output, 13, Design.muted(light), false);
                     out.setTypeface(Typeface.MONOSPACE);
                     out.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -312,31 +306,44 @@ public final class BeatPlayer extends FrameLayout {
                     LinearLayout.LayoutParams outParams = new LinearLayout.LayoutParams(-1, -2);
                     outParams.topMargin = dp(10);
                     outParams.bottomMargin = dp(10);
+                    out.setVisibility(GONE);
+                    Button reveal = Design.ghost(getContext(), light, "Show worked output");
+                    reveal.setOnClickListener(v -> {
+                        boolean visible = out.getVisibility() == VISIBLE;
+                        out.setVisibility(visible ? GONE : VISIBLE);
+                        reveal.setText(visible ? "Show worked output" : "Hide worked output");
+                    });
+                    canvas.addView(reveal, new LinearLayout.LayoutParams(-1, -2));
                     canvas.addView(out, outParams);
                 }
-                addOpenCompiler(beat.source, "Open this example in the compiler");
+                if (guide != null) canvas.addView(CourseGuideView.workedTrace(getContext(), light, guide));
                 break;
             }
             case PREDICT:
+                // Older authored conceptual/hypothetical predictions are now worked reasoning.
+                // Keeping the position preserves learners' saved page and checkpoint indexes.
+                canvas.addView(eyebrow("WORKED REASONING", Design.accent(getContext(),light)));
+                canvas.addView(prose(beat.prompt == null ? "" : beat.prompt, 16, Design.ink(light)));
+                if (beat.options != null && beat.answer >= 0 && beat.answer < beat.options.length)
+                    canvas.addView(prose("Answer: " + beat.options[beat.answer], 17, Design.accent(getContext(),light)));
+                canvas.addView(prose(beat.explanation == null ? "" : beat.explanation, 16, Design.ink(light)));
+                break;
             case CHECK: {
-                canvas.addView(eyebrow(beat.kind == Beat.Kind.PREDICT ? "PREDICT THE RESULT" : "CHECK YOUR UNDERSTANDING",
-                        Design.amber(light)));
+                canvas.addView(eyebrow("CHECK YOUR UNDERSTANDING", Design.amber(light)));
                 canvas.addView(prose(beat.prompt == null ? "" : beat.prompt, 17, Design.ink(light)));
-                canvas.addView(prose(beat.kind == Beat.Kind.PREDICT
-                        ? "Choose the outcome you expect before you run anything."
-                        : "Select one answer.", 13, Design.faint(light)));
+                canvas.addView(prose("Select one answer.", 13, Design.faint(light)));
                 addOptions(beat);
                 break;
             }
             case TRY:
-                canvas.addView(eyebrow("YOUR TURN", Design.accent(light)));
+                canvas.addView(eyebrow("YOUR TURN", Design.accent(getContext(),light)));
                 canvas.addView(prose(beat.text, 17, Design.ink(light)));
-                addCode(beat.source);
-                addOpenCompiler(beat.source, "Open in the compiler and experiment");
+                if (addCode(beat.source)) addOpenCompiler(beat.source, "Open in the compiler and experiment");
                 break;
             default:
-                canvas.addView(eyebrow("RECAP", Design.accent(light)));
+                canvas.addView(eyebrow("RECAP", Design.accent(getContext(),light)));
                 canvas.addView(prose(beat.text, 17, Design.ink(light)));
+                if (guide != null) canvas.addView(CourseGuideView.exam(getContext(), light, guide));
                 break;
         }
 
@@ -345,8 +352,10 @@ public final class BeatPlayer extends FrameLayout {
         boolean needsAnswer = beat.scored() && !resolved;
         next.setText(needsAnswer ? "Check" : last ? "Finish" : "Next");
         next.setContentDescription(next.getText());
+        skip.setContentDescription("Skip reading to the next required question");
         skip.setVisibility(required(beat) || last ? GONE : VISIBLE);
-        enableAction(!needsAnswer && (prediction == null || !prediction.getText().toString().trim().isEmpty()));
+        enableAction(!needsAnswer);
+        LearningFeedback.configureClicks(this,getContext().getSharedPreferences("academy",android.content.Context.MODE_PRIVATE).getBoolean("click_sounds",true));
         scroll.post(() -> scroll.scrollTo(0, 0));
     }
 
@@ -356,7 +365,7 @@ public final class BeatPlayer extends FrameLayout {
             View segment = new View(getContext());
             GradientDrawable shape = new GradientDrawable();
             shape.setCornerRadius(dp(3));
-            shape.setColor(i < index ? Design.accent(light)
+            shape.setColor(i < index ? Design.accent(getContext(),light)
                     : i == index ? (light ? 0xff0b7d69 : 0xff9ff2df)
                     : (light ? 0xffdde6f2 : 0xff22304a));
             segment.setBackground(shape);
@@ -387,7 +396,7 @@ public final class BeatPlayer extends FrameLayout {
         block.setPadding(dp(16), dp(14), dp(16), dp(16));
         block.setBackground(Design.outlined(getContext(), Design.surface(light), 14, Design.line(light)));
 
-        TextView who = Design.text(getContext(), speaker, 12, Design.accent(light), true);
+        TextView who = Design.text(getContext(), speaker, 12, Design.accent(getContext(),light), true);
         who.setPadding(0, 0, 0, dp(8));
         block.addView(who);
 
@@ -403,7 +412,7 @@ public final class BeatPlayer extends FrameLayout {
         return block;
     }
 
-    private void addCode(String asset) {
+    private boolean addCode(String asset) {
         String source;
         try {
             source = AssetText.read(getContext(), asset);
@@ -411,7 +420,7 @@ public final class BeatPlayer extends FrameLayout {
             TextView error = Design.text(getContext(),
                     "This example could not be loaded from the offline bundle.", 14, Design.danger(light), false);
             canvas.addView(error);
-            return;
+            return false;
         }
         TextView code = new TextView(getContext());
         SpannableString styled = new SpannableString(source.trim());
@@ -432,12 +441,69 @@ public final class BeatPlayer extends FrameLayout {
         params.topMargin = dp(4);
         params.bottomMargin = dp(6);
         canvas.addView(horizontal, params);
+        return true;
+    }
+
+    private void addOutputPractice(String asset, boolean knownSample) {
+        final int studyBeat = index;
+        canvas.addView(eyebrow("PRACTISE WITH REAL OUTPUT", Design.accent(getContext(),light)));
+        String sampleInput = asset.endsWith("04-input.c") ? "21\n"
+                : asset.endsWith("02-streams.cpp") ? "12\n" : knownSample ? "" : null;
+        String inputHint = "21\n".equals(sampleInput) ? "The worked example uses input 21."
+                : "12\n".equals(sampleInput) ? "The worked example uses input 12." : "";
+        canvas.addView(prose("Predict the complete console output if you wish, or simply run the example. "
+                + "CodeLab will compare your text with the actual output after a successful run. " + inputHint,
+                14, Design.muted(light)));
+        android.widget.EditText output = new android.widget.EditText(getContext());
+        output.setHint("Optional: your predicted output");
+        output.setTextColor(Design.ink(light));
+        output.setHintTextColor(Design.muted(light));
+        output.setTypeface(Typeface.MONOSPACE);
+        output.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        output.setMinLines(2);
+        output.setMaxLines(5);
+        output.setPadding(dp(12), dp(10), dp(12), dp(10));
+        output.setBackground(Design.outlined(getContext(), Design.surfaceHigh(light), 12, Design.line(light)));
+        output.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
+        output.setText(session.prediction(studyBeat));
+        output.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            public void onTextChanged(CharSequence s,int start,int before,int count) {
+                session.prediction(studyBeat,s.toString());
+            }
+            public void afterTextChanged(android.text.Editable s) {}
+        });
+        canvas.addView(output, new LinearLayout.LayoutParams(-1, -2));
+        Button run = Design.primary(getContext(), light, "Let's run and see");
+        run.setOnClickListener(v -> session.openCompiler(asset, cpp, output.getText().toString(), sampleInput));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(8);
+        params.bottomMargin = dp(12);
+        canvas.addView(run, params);
+    }
+
+    private void addBookLinks() {
+        String[] links=AcademicBook.linksForLesson(lesson.id());
+        if(links.length==0)return;
+        canvas.addView(eyebrow("BOOK-ALIGNED STUDY",Design.accent(getContext(),light)));
+        canvas.addView(prose("Related foundations in Principles of Programming (Rogers Mushabe, CCS 2026). Tap a section for definitions, worked methods, and an original exam marking guide.",14,Design.muted(light)));
+        for(String unitId:links){
+            AcademicBook.Unit unit=AcademicBook.find(unitId);
+            if(unit==null)continue;
+            Button open=Design.ghost(getContext(),light,unit.title+"\nPDF pp. "+unit.firstPage+"-"+unit.lastPage+" \u203A");
+            open.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            open.setMinWidth(0);
+            open.setOnClickListener(v->session.openBookSection(unitId));
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
+            params.bottomMargin=dp(8);
+            canvas.addView(open,params);
+        }
     }
 
     private void addOpenCompiler(String asset, String label) {
         Button open = Design.quiet(getContext(), light, label);
         open.setOnClickListener(v -> session.openCompiler(asset, cpp));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(48));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(6);
         params.bottomMargin = dp(10);
         canvas.addView(open, params);
@@ -497,8 +563,8 @@ public final class BeatPlayer extends FrameLayout {
             boolean active = i == choice;
             optionViews[i].setSelected(active);
             optionViews[i].setBackground(Design.pressable(getContext(),
-                    Design.outlined(getContext(), active ? Design.accentSoft(light) : Design.surface(light), 12,
-                            active ? Design.accent(light) : Design.line(light)), 0x3396b8ff));
+                    Design.outlined(getContext(), active ? Design.accentSoft(getContext(),light) : Design.surface(light), 12,
+                            active ? Design.accent(getContext(),light) : Design.line(light)), 0x3396b8ff));
         }
         enableAction(true);
     }
@@ -514,6 +580,8 @@ public final class BeatPlayer extends FrameLayout {
         if (correct) {
             resolved = true;
             markResolved(choice, beat, true);
+            android.content.SharedPreferences prefs=getContext().getSharedPreferences("academy",android.content.Context.MODE_PRIVATE);
+            if(feedback!=null)LearningFeedback.success(getContext(),feedback,prefs.getBoolean("success_sound",true),prefs.getBoolean("success_motion",true),prefs.getBoolean(LearningFeedback.PREF_HAPTICS,true));
             next.setText(index == lesson.beats.length - 1 ? "Finish" : "Next");
             next.setEnabled(true);
             next.setAlpha(1f);

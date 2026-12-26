@@ -22,3 +22,7 @@ Run `npm ci`, `npm test`, `npm run check`, `npm run build`, and `npm run dry-run
 Before real learners: approve retention/deletion and identity-evidence policies, recovery and appeals procedures, privacy notice/contact, monitoring and capacity limits. No outside accreditation or Open Badges conformance is claimed. Current credential signing uses a VC2-style JWS profile; independent standards conformance testing remains pending.
 
 Font: Noto Sans Regular from notofonts/noto-fonts (hinted/ttf/NotoSans/NotoSans-Regular.ttf), distributed with its bundled license in `public/fonts`. Dashboard assets are local; no external font/CDN requests are required.
+
+### Offline practice and exam separation
+
+The book companion provides practice exercises. Keep exam questions, answer keys and private review fixtures outside the public checkout. Migration 0004 adds only source references. Do not apply migrations to production until the baseline and protected backup have been reviewed. Exams and issuance remain disabled.

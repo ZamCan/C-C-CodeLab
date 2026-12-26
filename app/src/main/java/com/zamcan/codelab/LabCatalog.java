@@ -19,6 +19,42 @@ public final class LabCatalog {
         }
     }
 
+    /**
+     * Expected stdout for the original, unmodified built-in example.
+     * Null means stdout depends on user input (or the lab is not known).
+     * This is a teaching model, not a claim that a user program ran.
+     */
+    public static String expectedOutput(Lab lab) {
+        if (lab == null) return null;
+        switch (lab.title) {
+            case "Compound interest": return "Year 8: 2143.59\n";
+            case "Celsius to Fahrenheit": return "0.0 C = 32.0 F\n";
+            case "Number systems": return "1101\n";
+            case "Grade policy": return "Pass\n";
+            case "Linear search": return "Index: 2\n";
+            case "Euclid's algorithm": return "gcd(1071, 462) = 21\n";
+            case "Counting primes": return "Primes up to 50: 15\n";
+            case "Matrix multiplication": return "19 22\n43 50\n";
+            case "Average and range": return "mean 12.60, range 18\n";
+            case "Recursive factorial": return "5! = 120\n";
+            case "Bubble sort": return "1 2 4 5 8 \n";
+            case "Count vowels": return "Vowels: 8\n";
+            case "A small C++ class": return "Count: 15\n";
+            case "Hello, CodeLab": return "Hello, CodeLab!\n";
+            case "FizzBuzz":
+                return "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n16\n17\nFizz\n19\nBuzz\n";
+            case "Average with a function": return "Average: 82.33\n";
+            case "Swap through pointers": return "a=8 b=3\n";
+            case "A student record": return "Student 1: 92.5\n";
+            case "C++ vector average": return "Average: 82.3333\n";
+            case "C++ map lookup": return "5\n";
+            case "Binary search": return "Index: 3\n";
+            case "C++ exception boundary": return "42\n";
+            // File-safe parsing reads stdin, so it must be run with the student's actual input.
+            default: return null;
+        }
+    }
+
     public static List<Lab> math() {
         List<Lab> labs = new ArrayList<>();
         labs.add(new Lab("Compound interest", "Start at 1000 and grow by 10% until the amount is greater than 2000. Trace the loop condition and the first crossing.", false,
