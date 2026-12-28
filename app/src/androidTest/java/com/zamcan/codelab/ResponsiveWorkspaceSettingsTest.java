@@ -55,10 +55,10 @@ public final class ResponsiveWorkspaceSettingsTest {
             if(Build.VERSION.SDK_INT>=30)await(scenario,a->ime(a));
             await(scenario,a->editorOrNull(a)!=null&&editor(a).getHeight()>=120*a.getResources().getDisplayMetrics().density);
             scenario.onActivity(a->{checkBounds(a,editor(a),120);assertEquals(TEST_SOURCE,editor(a).getText().toString());});
-            scenario.onActivity(a->{a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(editor(a).getWindowToken(),0);
-                a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);});
+            hideKeyboardAndWait(scenario);
+            scenario.onActivity(a->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             await(scenario,a->a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE && editorOrNull(a)!=null);
-            scenario.onActivity(a->a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(editor(a).getWindowToken(),0));
+            hideKeyboardAndWait(scenario);
             await(scenario,a->(Build.VERSION.SDK_INT<30||!ime(a)) && editorOrNull(a)!=null && editor(a).getHeight()>=80*a.getResources().getDisplayMetrics().density);
             scenario.onActivity(a->{
                 CodeEditor editor=editor(a);assertEquals(TEST_SOURCE,editor.getText().toString());
@@ -70,9 +70,9 @@ public final class ResponsiveWorkspaceSettingsTest {
             scenario.onActivity(a->{
                 checkBounds(a,editor(a),36);
                 assertEquals(TEST_SOURCE,editor(a).getText().toString());
-                a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(editor(a).getWindowToken(),0);
-                a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             });
+            hideKeyboardAndWait(scenario);
+            scenario.onActivity(a->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             await(scenario,a->a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_PORTRAIT && editorOrNull(a)!=null);
             scenario.onActivity(a->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
         }finally{restore(learner,learnerBefore);restore(prefs,before);}
@@ -199,6 +199,27 @@ public final class ResponsiveWorkspaceSettingsTest {
     private SharedPreferences activeLearnerPrefs(SharedPreferences base){
         String id=base.getString("last_verified_account",null);
         return id!=null&&!base.getBoolean("guest_mode",false)?device.getTargetContext().getSharedPreferences("academy_user_"+id,Context.MODE_PRIVATE):base;
+    }
+
+    // API 35 can restore the old IME during rotation. A single hidden frame can
+    // precede the end of the hide animation and cancel the next show request.
+    private static void hideKeyboardAndWait(ActivityScenario<MainActivity> scenario){
+        scenario.onActivity(a->a.getSystemService(InputMethodManager.class)
+                .hideSoftInputFromWindow(editor(a).getWindowToken(),0));
+        if(Build.VERSION.SDK_INT<30)return;
+        long[] hiddenSince={-1L};
+        await(scenario,a->{
+            CodeEditor current=editorOrNull(a);
+            WindowInsets insets=current==null?null:current.getRootWindowInsets();
+            if(insets==null || insets.isVisible(WindowInsets.Type.ime())
+                    || insets.getInsets(WindowInsets.Type.ime()).bottom!=0 || current.isLayoutRequested()){
+                hiddenSince[0]=-1L;
+                return false;
+            }
+            long now=SystemClock.uptimeMillis();
+            if(hiddenSince[0]<0)hiddenSince[0]=now;
+            return now-hiddenSince[0]>=400;
+        });
     }
 
     private static boolean ime(MainActivity a){
