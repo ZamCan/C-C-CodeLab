@@ -78,9 +78,9 @@ final class Beat {
         return new Beat(Kind.REFLECT, null, text, null, null, null, null, null, -1, null);
     }
 
-    /** Predictions and checks are scored; everything else is reading. */
+    /** Only genuine knowledge checks are scored; legacy prediction positions are worked reasoning. */
     boolean scored() {
-        return kind == Kind.PREDICT || kind == Kind.CHECK;
+        return kind == Kind.CHECK;
     }
 
     String label() {
@@ -91,7 +91,7 @@ final class Beat {
             case EXPLAIN: return "Explanation";
             case VISUAL: return "Diagram";
             case CODE: return "Example";
-            case PREDICT: return "Predict";
+            case PREDICT: return "Worked reasoning";
             case CHECK: return "Check";
             case TRY: return "Try it";
             default: return "Recap";

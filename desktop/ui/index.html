@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+    />
+    <title>CodeLab · Learn and compile C/C++</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="lab.css" />
+    <script defer src="guides.js"></script>
+    <script defer src="practice.js"></script>
+    <script defer src="compiler/build-cache.js"></script>
+    <script defer src="lab.js"></script>
+    <link rel="stylesheet" href="preferences.css" />
+    <script defer src="preferences.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="icon.png" alt="" />
+        CodeLab
+      </div>
+      <div class="row switch">
+        <button id="c" class="chosen">C17</button>
+        <button id="cpp" class="flat">C++17</button>
+      </div>
+      <span class="push"></span>
+      <button id="open">Open source</button>
+      <input id="file" type="file" accept=".c,.cpp" hidden />
+      <button id="save">Save copy</button>
+      <button class="primary" id="run" disabled>▶　Run</button>
+    </header>
+    <main class="grow">
+      <aside class="col">
+        <div class="row">
+          <h2>Course library</h2>
+          <span class="push tag" id="count"></span>
+        </div>
+        <progress id="prog" aria-label="Lessons completed" max="10" value="0"></progress>
+        <button id="openMixed" aria-haspopup="dialog">Mixed practice</button>
+        <div id="list" class="scroll grow"></div>
+      </aside>
+      <article class="panel col">
+        <div class="row">
+          <span class="eyebrow" id="which" role="status">Lesson</span>
+          <button class="push flat" id="collapse" title="Hide reading pane">Hide</button>
+        </div>
+        <div class="grow scroll" id="reading">
+          <h1 id="title">Opening course…</h1>
+          <div id="rail" role="group" aria-label="Lesson stages"></div>
+          <p id="goal"></p>
+          <div id="notes"></div>
+          <div id="quiz"></div>
+          <div id="task"></div>
+          <button hidden id="solution">Load reference solution</button>
+        </div>
+        <div class="row nav">
+          <button id="back">‹ Back</button>
+          <button class="primary push" id="next">Next ›</button>
+        </div>
+      </article>
+      <section class="grow col">
+        <div class="col panel grow studio">
+          <div class="row bar">
+            <button id="show" hidden>Read</button>
+            <b id="filename">main.c</b>
+            <small id="saved" class="push"></small>
+            <button id="reset" class="flat" title="Restore the original program">Reset</button>
+          </div>
+          <div class="row grow edit">
+            <pre id="lines">1</pre>
+            <textarea
+              class="grow"
+              id="code"
+              spellcheck="false"
+              aria-label="Source code"
+              autocomplete="off"
+            ></textarea>
+          </div>
+          <div class="row under">
+            <span id="pos">Ln 1, Col 1</span>
+            <small class="push">Ctrl + Enter to run</small>
+          </div>
+        </div>
+        <div class="panel col io">
+          <div class="row bar">
+            <b>Console</b>
+            <span id="phase" role="status" class="tag">Ready</span>
+            <small id="elapsed"></small>
+            <button id="clear" class="flat push">Clear</button>
+          </div>
+          <div class="grow pair">
+            <div class="col">
+              <h3>Input · stdin</h3>
+              <textarea
+                id="stdin"
+                class="grow"
+                aria-label="Standard input"
+                placeholder="Type input before running"
+                spellcheck="false"
+              ></textarea>
+            </div>
+            <div class="col">
+              <h3>Output</h3>
+              <pre class="scroll grow" id="out" role="log"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="row">
+      <span>Offline compiler　·　Clang / WebAssembly</span>
+      <span class="push">ZamCan Academy　 /　Desktop preview 0.5.1</span>
+    </footer>
+    <dialog id="mixed" aria-labelledby="mixedTitle">
+      <div class="row">
+        <h1 id="mixedTitle">Mixed practice</h1>
+        <form method="dialog" class="push"><button>Close</button></form>
+      </div>
+      <small>Five questions · Saved on this device · Practice only</small>
+      <section aria-live="polite"></section>
+    </dialog>
+  </body>
+</html>

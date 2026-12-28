@@ -1,0 +1,896 @@
+{
+ "version": 1,
+ "perTopic": 10,
+ "topics": [
+  "Temperature conversion",
+  "Integer arithmetic",
+  "Loop tracing",
+  "Selection",
+  "Indexing",
+  "Assignment",
+  "Program development",
+  "Decision tables"
+ ],
+ "items": [
+  [
+   "A sensor reads 5 °C. What is the equivalent in °F?",
+   [
+    "41",
+    "9",
+    "46",
+    "36"
+   ],
+   0,
+   "Multiply 5 by 9/5, then add 32. The result is 41 °F."
+  ],
+  [
+   "A sensor reads 10 °C. What is the equivalent in °F?",
+   [
+    "45",
+    "18",
+    "55",
+    "50"
+   ],
+   3,
+   "Multiply 10 by 9/5, then add 32. The result is 50 °F."
+  ],
+  [
+   "A sensor reads 15 °C. What is the equivalent in °F?",
+   [
+    "64",
+    "27",
+    "59",
+    "54"
+   ],
+   2,
+   "Multiply 15 by 9/5, then add 32. The result is 59 °F."
+  ],
+  [
+   "A sensor reads 20 °C. What is the equivalent in °F?",
+   [
+    "73",
+    "36",
+    "68",
+    "63"
+   ],
+   2,
+   "Multiply 20 by 9/5, then add 32. The result is 68 °F."
+  ],
+  [
+   "A sensor reads 25 °C. What is the equivalent in °F?",
+   [
+    "45",
+    "77",
+    "82",
+    "72"
+   ],
+   1,
+   "Multiply 25 by 9/5, then add 32. The result is 77 °F."
+  ],
+  [
+   "A sensor reads 30 °C. What is the equivalent in °F?",
+   [
+    "86",
+    "54",
+    "91",
+    "81"
+   ],
+   0,
+   "Multiply 30 by 9/5, then add 32. The result is 86 °F."
+  ],
+  [
+   "A sensor reads 35 °C. What is the equivalent in °F?",
+   [
+    "95",
+    "63",
+    "100",
+    "90"
+   ],
+   0,
+   "Multiply 35 by 9/5, then add 32. The result is 95 °F."
+  ],
+  [
+   "A sensor reads 40 °C. What is the equivalent in °F?",
+   [
+    "99",
+    "72",
+    "109",
+    "104"
+   ],
+   3,
+   "Multiply 40 by 9/5, then add 32. The result is 104 °F."
+  ],
+  [
+   "A sensor reads 45 °C. What is the equivalent in °F?",
+   [
+    "118",
+    "81",
+    "113",
+    "108"
+   ],
+   2,
+   "Multiply 45 by 9/5, then add 32. The result is 113 °F."
+  ],
+  [
+   "A sensor reads 50 °C. What is the equivalent in °F?",
+   [
+    "127",
+    "90",
+    "122",
+    "117"
+   ],
+   2,
+   "Multiply 50 by 9/5, then add 32. The result is 122 °F."
+  ],
+  [
+   "Both operands are int. What is 3 / 2 in C17 and C++17?",
+   [
+    "0",
+    "1",
+    "2",
+    "3"
+   ],
+   1,
+   "Integer division truncates toward zero. The quotient is 1 with remainder 1."
+  ],
+  [
+   "Both operands are int. What is 7 / 3 in C17 and C++17?",
+   [
+    "2",
+    "1",
+    "3",
+    "7"
+   ],
+   0,
+   "Integer division truncates toward zero. The quotient is 2 with remainder 1."
+  ],
+  [
+   "Both operands are int. What is -13 / 4 in C17 and C++17?",
+   [
+    "-3",
+    "-4",
+    "-2",
+    "-13"
+   ],
+   0,
+   "Integer division truncates toward zero. The quotient is -3 with remainder -1."
+  ],
+  [
+   "Both operands are int. What is 21 / 5 in C17 and C++17?",
+   [
+    "21",
+    "3",
+    "5",
+    "4"
+   ],
+   3,
+   "Integer division truncates toward zero. The quotient is 4 with remainder 1."
+  ],
+  [
+   "Both operands are int. What is 41 / 8 in C17 and C++17?",
+   [
+    "6",
+    "4",
+    "5",
+    "41"
+   ],
+   2,
+   "Integer division truncates toward zero. The quotient is 5 with remainder 1."
+  ],
+  [
+   "Both operands are int. What is -13 / 2 in C17 and C++17?",
+   [
+    "-5",
+    "-7",
+    "-6",
+    "-13"
+   ],
+   2,
+   "Integer division truncates toward zero. The quotient is -6 with remainder -1."
+  ],
+  [
+   "Both operands are int. What is 22 / 3 in C17 and C++17?",
+   [
+    "6",
+    "7",
+    "8",
+    "22"
+   ],
+   1,
+   "Integer division truncates toward zero. The quotient is 7 with remainder 1."
+  ],
+  [
+   "Both operands are int. What is 33 / 4 in C17 and C++17?",
+   [
+    "8",
+    "7",
+    "9",
+    "33"
+   ],
+   0,
+   "Integer division truncates toward zero. The quotient is 8 with remainder 1."
+  ],
+  [
+   "Both operands are int. What is -46 / 5 in C17 and C++17?",
+   [
+    "-9",
+    "-10",
+    "-8",
+    "-46"
+   ],
+   0,
+   "Integer division truncates toward zero. The quotient is -9 with remainder -1."
+  ],
+  [
+   "Both operands are int. What is 81 / 8 in C17 and C++17?",
+   [
+    "81",
+    "9",
+    "11",
+    "10"
+   ],
+   3,
+   "Integer division truncates toward zero. The quotient is 10 with remainder 1."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 3 once. What is sum?",
+   [
+    "7",
+    "3",
+    "6",
+    "5"
+   ],
+   2,
+   "Pair the ends of the sequence. The total is 3 × 4 / 2 = 6."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 4 once. What is sum?",
+   [
+    "11",
+    "6",
+    "10",
+    "9"
+   ],
+   2,
+   "Pair the ends of the sequence. The total is 4 × 5 / 2 = 10."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 5 once. What is sum?",
+   [
+    "10",
+    "15",
+    "16",
+    "14"
+   ],
+   1,
+   "Pair the ends of the sequence. The total is 5 × 6 / 2 = 15."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 6 once. What is sum?",
+   [
+    "21",
+    "15",
+    "22",
+    "20"
+   ],
+   0,
+   "Pair the ends of the sequence. The total is 6 × 7 / 2 = 21."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 7 once. What is sum?",
+   [
+    "28",
+    "21",
+    "29",
+    "27"
+   ],
+   0,
+   "Pair the ends of the sequence. The total is 7 × 8 / 2 = 28."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 8 once. What is sum?",
+   [
+    "35",
+    "28",
+    "37",
+    "36"
+   ],
+   3,
+   "Pair the ends of the sequence. The total is 8 × 9 / 2 = 36."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 9 once. What is sum?",
+   [
+    "46",
+    "36",
+    "45",
+    "44"
+   ],
+   2,
+   "Pair the ends of the sequence. The total is 9 × 10 / 2 = 45."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 10 once. What is sum?",
+   [
+    "56",
+    "45",
+    "55",
+    "54"
+   ],
+   2,
+   "Pair the ends of the sequence. The total is 10 × 11 / 2 = 55."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 11 once. What is sum?",
+   [
+    "55",
+    "66",
+    "67",
+    "65"
+   ],
+   1,
+   "Pair the ends of the sequence. The total is 11 × 12 / 2 = 66."
+  ],
+  [
+   "Start with sum = 0. Add each integer from 1 through 12 once. What is sum?",
+   [
+    "78",
+    "66",
+    "79",
+    "77"
+   ],
+   0,
+   "Pair the ends of the sequence. The total is 12 × 13 / 2 = 78."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 43 and a distinction at 80. How is 42 classified?",
+   [
+    "Below pass",
+    "Pass",
+    "Distinction",
+    "Invalid score"
+   ],
+   0,
+   "Check the valid range first, then test 80 before 43. The result is Below pass."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 46 and a distinction at 80. How is 46 classified?",
+   [
+    "Invalid score",
+    "Below pass",
+    "Distinction",
+    "Pass"
+   ],
+   3,
+   "Check the valid range first, then test 80 before 46. The result is Pass."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 49 and a distinction at 80. How is 50 classified?",
+   [
+    "Distinction",
+    "Below pass",
+    "Pass",
+    "Invalid score"
+   ],
+   2,
+   "Check the valid range first, then test 80 before 49. The result is Pass."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 52 and a distinction at 80. How is 80 classified?",
+   [
+    "Pass",
+    "Below pass",
+    "Distinction",
+    "Invalid score"
+   ],
+   2,
+   "Check the valid range first, then test 80 before 52. The result is Distinction."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 55 and a distinction at 80. How is 79 classified?",
+   [
+    "Below pass",
+    "Pass",
+    "Distinction",
+    "Invalid score"
+   ],
+   1,
+   "Check the valid range first, then test 80 before 55. The result is Pass."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 58 and a distinction at 80. How is 81 classified?",
+   [
+    "Distinction",
+    "Below pass",
+    "Pass",
+    "Invalid score"
+   ],
+   0,
+   "Check the valid range first, then test 80 before 58. The result is Distinction."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 61 and a distinction at 80. How is 101 classified?",
+   [
+    "Invalid score",
+    "Below pass",
+    "Pass",
+    "Distinction"
+   ],
+   0,
+   "Check the valid range first, then test 80 before 61. The result is Invalid score."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 64 and a distinction at 80. How is 63 classified?",
+   [
+    "Invalid score",
+    "Pass",
+    "Distinction",
+    "Below pass"
+   ],
+   3,
+   "Check the valid range first, then test 80 before 64. The result is Below pass."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 67 and a distinction at 80. How is 67 classified?",
+   [
+    "Distinction",
+    "Below pass",
+    "Pass",
+    "Invalid score"
+   ],
+   2,
+   "Check the valid range first, then test 80 before 67. The result is Pass."
+  ],
+  [
+   "Scores must be 0 to 100. A pass starts at 70 and a distinction at 80. How is -1 classified?",
+   [
+    "Pass",
+    "Below pass",
+    "Invalid score",
+    "Distinction"
+   ],
+   2,
+   "Check the valid range first, then test 80 before 70. The result is Invalid score."
+  ],
+  [
+   "A loop visits array positions 1 through 3 inclusive. How many positions does it visit?",
+   [
+    "2",
+    "3",
+    "4",
+    "6"
+   ],
+   1,
+   "Include both endpoints. The count is 3 − 1 + 1 = 3."
+  ],
+  [
+   "A loop visits array positions 2 through 5 inclusive. How many positions does it visit?",
+   [
+    "4",
+    "3",
+    "5",
+    "8"
+   ],
+   0,
+   "Include both endpoints. The count is 5 − 2 + 1 = 4."
+  ],
+  [
+   "A loop visits array positions 3 through 7 inclusive. How many positions does it visit?",
+   [
+    "5",
+    "4",
+    "6",
+    "10"
+   ],
+   0,
+   "Include both endpoints. The count is 7 − 3 + 1 = 5."
+  ],
+  [
+   "A loop visits array positions 0 through 5 inclusive. How many positions does it visit?",
+   [
+    "12",
+    "5",
+    "7",
+    "6"
+   ],
+   3,
+   "Include both endpoints. The count is 5 − 0 + 1 = 6."
+  ],
+  [
+   "A loop visits array positions 1 through 7 inclusive. How many positions does it visit?",
+   [
+    "8",
+    "6",
+    "7",
+    "14"
+   ],
+   2,
+   "Include both endpoints. The count is 7 − 1 + 1 = 7."
+  ],
+  [
+   "A loop visits array positions 2 through 9 inclusive. How many positions does it visit?",
+   [
+    "9",
+    "7",
+    "8",
+    "16"
+   ],
+   2,
+   "Include both endpoints. The count is 9 − 2 + 1 = 8."
+  ],
+  [
+   "A loop visits array positions 3 through 11 inclusive. How many positions does it visit?",
+   [
+    "8",
+    "9",
+    "10",
+    "18"
+   ],
+   1,
+   "Include both endpoints. The count is 11 − 3 + 1 = 9."
+  ],
+  [
+   "A loop visits array positions 0 through 9 inclusive. How many positions does it visit?",
+   [
+    "10",
+    "9",
+    "11",
+    "20"
+   ],
+   0,
+   "Include both endpoints. The count is 9 − 0 + 1 = 10."
+  ],
+  [
+   "A loop visits array positions 1 through 11 inclusive. How many positions does it visit?",
+   [
+    "11",
+    "10",
+    "12",
+    "22"
+   ],
+   0,
+   "Include both endpoints. The count is 11 − 1 + 1 = 11."
+  ],
+  [
+   "A loop visits array positions 2 through 13 inclusive. How many positions does it visit?",
+   [
+    "24",
+    "11",
+    "13",
+    "12"
+   ],
+   3,
+   "Include both endpoints. The count is 13 − 2 + 1 = 12."
+  ],
+  [
+   "Trace these assignments in order. x = 2, y = 5, x = y - x, y = x - y. What is the final value of y?",
+   [
+    "3",
+    "5",
+    "-2",
+    "2"
+   ],
+   2,
+   "The updated x is 3. Subtract the original y (5) to get -2."
+  ],
+  [
+   "Trace these assignments in order. x = 3, y = 7, x = x + y, y = x - y. What is the final value of y?",
+   [
+    "10",
+    "7",
+    "3",
+    "-3"
+   ],
+   2,
+   "The updated x is 10. Subtract the original y (7) to get 3."
+  ],
+  [
+   "Trace these assignments in order. x = 4, y = 9, x = y - x, y = x - y. What is the final value of y?",
+   [
+    "9",
+    "-4",
+    "5",
+    "4"
+   ],
+   1,
+   "The updated x is 5. Subtract the original y (9) to get -4."
+  ],
+  [
+   "Trace these assignments in order. x = 5, y = 11, x = x + y, y = x - y. What is the final value of y?",
+   [
+    "5",
+    "11",
+    "16",
+    "-5"
+   ],
+   0,
+   "The updated x is 16. Subtract the original y (11) to get 5."
+  ],
+  [
+   "Trace these assignments in order. x = 6, y = 13, x = y - x, y = x - y. What is the final value of y?",
+   [
+    "-6",
+    "13",
+    "7",
+    "6"
+   ],
+   0,
+   "The updated x is 7. Subtract the original y (13) to get -6."
+  ],
+  [
+   "Trace these assignments in order. x = 7, y = 15, x = x + y, y = x - y. What is the final value of y?",
+   [
+    "-7",
+    "15",
+    "22",
+    "7"
+   ],
+   3,
+   "The updated x is 22. Subtract the original y (15) to get 7."
+  ],
+  [
+   "Trace these assignments in order. x = 8, y = 17, x = y - x, y = x - y. What is the final value of y?",
+   [
+    "9",
+    "17",
+    "-8",
+    "8"
+   ],
+   2,
+   "The updated x is 9. Subtract the original y (17) to get -8."
+  ],
+  [
+   "Trace these assignments in order. x = 9, y = 19, x = x + y, y = x - y. What is the final value of y?",
+   [
+    "28",
+    "19",
+    "9",
+    "-9"
+   ],
+   2,
+   "The updated x is 28. Subtract the original y (19) to get 9."
+  ],
+  [
+   "Trace these assignments in order. x = 10, y = 21, x = y - x, y = x - y. What is the final value of y?",
+   [
+    "21",
+    "-10",
+    "11",
+    "10"
+   ],
+   1,
+   "The updated x is 11. Subtract the original y (21) to get -10."
+  ],
+  [
+   "Trace these assignments in order. x = 11, y = 23, x = x + y, y = x - y. What is the final value of y?",
+   [
+    "11",
+    "23",
+    "34",
+    "-11"
+   ],
+   0,
+   "The updated x is 34. Subtract the original y (23) to get 11."
+  ],
+  [
+   "Which approach fits this description? Split a billing system into invoices, payments and reminders before writing the routines.",
+   [
+    "Top-down design",
+    "Bottom-up design",
+    "Object-oriented design",
+    "Unit testing"
+   ],
+   0,
+   "Start from the whole system and decompose it into smaller tasks."
+  ],
+  [
+   "Which approach fits this description? Build tested components for dates and currency, then combine them into an invoice tool.",
+   [
+    "Unit testing",
+    "Top-down design",
+    "Object-oriented design",
+    "Bottom-up design"
+   ],
+   3,
+   "Start from components, then integrate them into larger units."
+  ],
+  [
+   "Which approach fits this description? Represent each account as an object that controls its balance and provides deposit and withdrawal methods.",
+   [
+    "Bottom-up design",
+    "Top-down design",
+    "Object-oriented design",
+    "Unit testing"
+   ],
+   2,
+   "The object groups state with the operations that control it."
+  ],
+  [
+   "Which approach fits this description? Call a function with a known input and compare its actual result to a known result.",
+   [
+    "Bottom-up design",
+    "Top-down design",
+    "Unit testing",
+    "Object-oriented design"
+   ],
+   2,
+   "The check targets a single unit of behavior."
+  ],
+  [
+   "Which approach fits this description? Divide a course registration system into enrolment, scheduling and reporting before implementing any part.",
+   [
+    "Bottom-up design",
+    "Top-down design",
+    "Object-oriented design",
+    "Unit testing"
+   ],
+   1,
+   "Start from the whole system and decompose it into smaller tasks."
+  ],
+  [
+   "Which approach fits this description? Assemble an application from working storage and search components.",
+   [
+    "Bottom-up design",
+    "Top-down design",
+    "Object-oriented design",
+    "Unit testing"
+   ],
+   0,
+   "Start from components, then integrate them into larger units."
+  ],
+  [
+   "Which approach fits this description? Give each temperature sensor its own calibration state and a method to take a reading.",
+   [
+    "Object-oriented design",
+    "Top-down design",
+    "Bottom-up design",
+    "Unit testing"
+   ],
+   0,
+   "The object groups state with the operations that control it."
+  ],
+  [
+   "Which approach fits this description? Verify an isolated discount function with zero, one and many products.",
+   [
+    "Object-oriented design",
+    "Top-down design",
+    "Bottom-up design",
+    "Unit testing"
+   ],
+   3,
+   "The check targets a single unit of behavior."
+  ],
+  [
+   "Which approach fits this description? Begin with the whole payroll problem and repeatedly break tasks into smaller parts.",
+   [
+    "Object-oriented design",
+    "Bottom-up design",
+    "Top-down design",
+    "Unit testing"
+   ],
+   2,
+   "Start from the whole system and decompose it into smaller tasks."
+  ],
+  [
+   "Which approach fits this description? Start with existing verified functions and assemble larger subsystems from them.",
+   [
+    "Object-oriented design",
+    "Top-down design",
+    "Bottom-up design",
+    "Unit testing"
+   ],
+   2,
+   "Start from components, then integrate them into larger units."
+  ],
+  [
+   "A decision table has 2 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "3",
+    "4",
+    "5",
+    "2"
+   ],
+   1,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 2 combinations."
+  ],
+  [
+   "A decision table has 3 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "8",
+    "7",
+    "9",
+    "4"
+   ],
+   0,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 3 combinations."
+  ],
+  [
+   "A decision table has 4 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "16",
+    "15",
+    "17",
+    "8"
+   ],
+   0,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 4 combinations."
+  ],
+  [
+   "A decision table has 5 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "16",
+    "31",
+    "33",
+    "32"
+   ],
+   3,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 5 combinations."
+  ],
+  [
+   "A decision table has 6 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "65",
+    "63",
+    "64",
+    "32"
+   ],
+   2,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 6 combinations."
+  ],
+  [
+   "A decision table has 7 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "129",
+    "127",
+    "128",
+    "64"
+   ],
+   2,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 7 combinations."
+  ],
+  [
+   "A decision table has 8 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "255",
+    "256",
+    "257",
+    "128"
+   ],
+   1,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 8 combinations."
+  ],
+  [
+   "A decision table has 9 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "512",
+    "511",
+    "513",
+    "256"
+   ],
+   0,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 9 combinations."
+  ],
+  [
+   "A decision table has 10 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "1024",
+    "1023",
+    "1025",
+    "512"
+   ],
+   0,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 10 combinations."
+  ],
+  [
+   "A decision table has 11 independent yes/no conditions. How many combinations are possible before merging rules?",
+   [
+    "1024",
+    "2047",
+    "2049",
+    "2048"
+   ],
+   3,
+   "Each condition doubles the possibilities. There are 2 raised to the power of 11 combinations."
+  ]
+ ]
+}

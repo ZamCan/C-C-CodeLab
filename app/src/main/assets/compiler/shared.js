@@ -391,6 +391,12 @@ class App {
     // path_open, and look sizes up in memfs when statting.
     const app = this;
     const openPaths = new Map();  // guest fd -> path
+    // WASI filestat.filetype is a byte at offset 16. memfs accepts only
+    // regular files in GetFileNodeAddress, even when stat succeeds on a directory.
+    const isRegularFile = buf => {
+      app.mem.check();
+      return app.mem.read8(buf + 16) === 4; // __WASI_FILETYPE_REGULAR_FILE
+    };
     const lookupSize = path => {
       try {
         return app.memfs.getFileContents(path).length;
@@ -407,7 +413,7 @@ class App {
     const origFstat = wasi_snapshot_preview1.fd_filestat_get;
     wasi_snapshot_preview1.fd_filestat_get = function(fd, buf, ...rest) {
       const ret = origFstat.call(this, fd, buf, ...rest);
-      if (ret === 0) {
+      if (ret === 0 && isRegularFile(buf)) {
         if (writeFds.has(fd)) {
           fillSize(buf, writeFds.get(fd).len);
         } else if (openPaths.has(fd)) {
@@ -422,8 +428,7 @@ class App {
         dirfd, flags, pathPtr, pathLen, buf, ...rest) {
       const ret = origPathFstat.call(this, dirfd, flags, pathPtr, pathLen,
                                      buf, ...rest);
-      if (ret === 0) {
-        app.mem.check();
+      if (ret === 0 && isRegularFile(buf)) {
         const size = lookupSize(app.mem.readStr(pathPtr, pathLen));
         if (size !== null) fillSize(buf, size);
       }

@@ -1,6 +1,5 @@
 package com.zamcan.codelab;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -30,18 +29,17 @@ public final class ReadingView extends LinearLayout {
     private final ProgressBar meter;
     private final ImageView picture;
     private final String source;
-    private final boolean code,light,challenge;
+    private final boolean code,light;
     private final int illustration;
     private final Position position;
-    private final Responses responses;
     private final Runnable finish;
     private int current,offset,width,height;
 
     private static final class Page {
-        final int start,end,question;
+        final int start,end;
         final boolean snippet;
-        Page(int start,int end,int question,boolean snippet){
-            this.start=start;this.end=end;this.question=question;this.snippet=snippet;
+        Page(int start,int end,boolean snippet){
+            this.start=start;this.end=end;this.snippet=snippet;
         }
     }
 
@@ -51,7 +49,6 @@ public final class ReadingView extends LinearLayout {
         super(context);
         this.source=text;this.code=code;this.light=light;this.offset=savedOffset;
         this.position=position;this.finish=finish;this.illustration=illustration;
-        this.challenge=challenge;this.responses=responses;
         setOrientation(VERTICAL);
         setBackgroundColor(light?0xfffaf9ff:0xff100b1a);
         setPadding(dp(18),dp(6),dp(18),dp(6));
@@ -103,8 +100,8 @@ public final class ReadingView extends LinearLayout {
     private int ink(){return light?0xff211a32:0xfff7f2ff;}
     private Button button(String title,boolean primary){
         Button b=new Button(getContext());b.setText(title);b.setAllCaps(false);b.setMinHeight(dp(48));
-        b.setMinWidth(0);b.setPadding(dp(8),0,dp(8),0);b.setTextColor(primary?0xff201400:ink());
-        GradientDrawable bg=new GradientDrawable();bg.setColor(primary?0xffffbc38:0x00000000);bg.setCornerRadius(dp(12));
+        b.setMinWidth(0);b.setPadding(dp(8),0,dp(8),0);b.setTextColor(primary?Design.accentForeground(getContext(),light):ink());
+        GradientDrawable bg=new GradientDrawable();bg.setColor(primary?Design.accent(getContext(),light):0x00000000);bg.setCornerRadius(dp(12));
         b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x308371ab),bg,null));
         return b;
     }
@@ -115,7 +112,7 @@ public final class ReadingView extends LinearLayout {
         int h=body.getHeight()-body.getPaddingTop()-body.getPaddingBottom();
         if(w<=0||h<=0||(w==width&&h==height))return;
         width=w;height=h;pages.clear();
-        if(illustration!=0)pages.add(new Page(-1,-1,-1,false));
+        if(illustration!=0)pages.add(new Page(-1,-1,false));
         if(code)addBlock(0,source.length());
         else{
             Matcher breaks=BREAK.matcher(source);
@@ -125,17 +122,16 @@ public final class ReadingView extends LinearLayout {
                 boolean title=!block.contains("\n")&&block.length()<65
                     &&!source.startsWith("    ",start)&&!block.matches("(?s).*?[?.!;}]$");
                 boolean predictionWithCode=source.startsWith("    ",breaks.end())
-                    &&ReadingPause.required(block,false,false);
+                    &&ReadingPause.isPrompt(block,false,false);
                 if((title||predictionWithCode)&&breaks.end()<source.length()
                         &&breaks.group().indexOf('\f')<0)continue;
                 addBlock(start,breaks.start());start=breaks.end();
             }
             addBlock(start,source.length());
         }
-        if(pages.isEmpty())pages.add(new Page(0,0,-1,false));
+        if(pages.isEmpty())pages.add(new Page(0,0,false));
         int saved=0;
         while(saved+1<pages.size()&&pages.get(saved+1).start<=offset)saved++;
-        for(int i=0;i<saved;i++)if(pending(pages.get(i))){saved=i;break;}
         show(saved);
     }
     private void addBlock(int start,int end){
@@ -143,13 +139,8 @@ public final class ReadingView extends LinearLayout {
         String raw=source.substring(start,end);
         if(raw.trim().isEmpty())return;
         boolean snippet=code||raw.startsWith("    ")||raw.trim().startsWith("#include");
-        boolean question=ReadingPause.required(raw,snippet,challenge);
-        // Show the author's answer only after the learner has recorded a prediction.
-        int boundary=raw.indexOf("? ");
-        if(question&&boundary>=0&&!challenge&&!raw.contains("\n    ")){
-            fit(start,start+boundary+1,start,snippet);
-            fit(start+boundary+2,end,-1,snippet);
-        }else fit(start,end,question?start:-1,snippet);
+        // Reading is explanation and examples, never a compulsory text prediction.
+        fit(start,end,snippet);
     }
     private CharSequence styled(String value,boolean snippet){
         if(snippet)return RichText.format(value,light,true);
@@ -163,7 +154,7 @@ public final class ReadingView extends LinearLayout {
         }
         return result;
     }
-    private void fit(int start,int end,int question,boolean snippet){
+    private void fit(int start,int end,boolean snippet){
         if(start>=end)return;
         body.setTypeface(snippet?Typeface.MONOSPACE:Typeface.DEFAULT);
         CharSequence text=styled(source.substring(start,end),snippet);
@@ -176,11 +167,10 @@ public final class ReadingView extends LinearLayout {
             while(last+1<layout.getLineCount()&&
                 (!snippet||last-first<8)&&layout.getLineBottom(last+1)-layout.getLineTop(first)<=height)last++;
             int a=start+layout.getLineStart(first),b=start+layout.getLineEnd(last);
-            if(b>a)pages.add(new Page(a,b,b==end?question:-1,snippet));
+            if(b>a)pages.add(new Page(a,b,snippet));
             first=last+1;
         }
     }
-    private boolean pending(Page p){return p.question>=0&&!responses.answered(p.question);}
     private void show(int index){
         current=index;Page p=pages.get(index);offset=p.start;position.save(offset);
         boolean art=illustration!=0&&index==0;
@@ -191,38 +181,10 @@ public final class ReadingView extends LinearLayout {
         rail.setText((index+1)+" / "+pages.size());
         meter.setMax(pages.size());meter.setProgress(index+1);
         back.setEnabled(index>0);back.setAlpha(index>0?1f:.35f);
-        boolean inQuestion=false;
-        for(int i=index;i<pages.size();i++)if(pending(pages.get(i))){
-            inQuestion=p.start>=pages.get(i).question;
-            break;
-        }
-        skip.setVisibility(inQuestion||index+1==pages.size()?INVISIBLE:VISIBLE);
-        next.setText(pending(p)?"Respond":index+1==pages.size()?"Continue":"Next");
+        skip.setVisibility(index+1==pages.size()?INVISIBLE:VISIBLE);
+        next.setText(index+1==pages.size()?"Continue":"Next");
     }
-    private void skipReading(){
-        for(int i=current;i<pages.size();i++)if(pending(pages.get(i))){
-            int j=i;
-            while(j>current&&pages.get(j-1).start>=pages.get(i).question)j--;
-            show(j);return;
-        }
-        finish.run();
-    }
-    private void advance(){
-        if(pages.isEmpty())return;
-        Page p=pages.get(current);
-        if(!pending(p)){nextPage();return;}
-        EditText input=new EditText(getContext());
-        input.setHint("Your prediction or reasoning");
-        input.setMinLines(2);input.setMaxLines(4);
-        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2000)});
-        AlertDialog dialog=new AlertDialog.Builder(getContext()).setTitle("Think it through")
-            .setView(input).setPositiveButton("Save response",null).setNegativeButton("Back",null).create();
-        dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{
-            String value=input.getText().toString().trim();
-            if(value.isEmpty()){input.setError("Enter your response first");return;}
-            responses.record(p.question,value);dialog.dismiss();nextPage();
-        }));
-        dialog.show();
-    }
+    private void skipReading(){finish.run();}
+    private void advance(){if(!pages.isEmpty())nextPage();}
     private void nextPage(){if(current+1<pages.size())show(current+1);else finish.run();}
 }

@@ -1,0 +1,52 @@
+name: Desktop verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm run build
+      - run: python package.py
+      - name: Test the extracted Windows application
+        if: runner.os == 'Windows'
+        run: node smoke.cjs
+      - name: Test the extracted Linux application
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" node smoke.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodeLab-preview-${{ runner.os }}-x64
+          path: desktop/build/packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

@@ -1,0 +1,193 @@
+body[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141722;
+  --paper: #202433;
+  --ink: #f2f3fa;
+  --muted: #bbc1d7;
+  --line: #454b60;
+  --soft: #383352;
+  --accent: #c2b2ff;
+  --deep: #453688;
+  --good: #79e2c0;
+}
+body.sign[data-theme='dark'] {
+  --bg: #1d191e;
+  --paper: #282329;
+  --ink: #f8f0f2;
+  --muted: #dac7cd;
+  --line: #53454d;
+  --soft: #4b303b;
+  --accent: #ffb7c9;
+  --deep: #873652;
+}
+body[data-accent='sea'] {
+  --accent: #00665f;
+  --soft: #e0f5ef;
+  --deep: #094940;
+}
+body[data-accent='blue'] {
+  --accent: #2353b0;
+  --soft: #e7efff;
+  --deep: #143579;
+}
+body[data-accent='berry'] {
+  --accent: #913b76;
+  --soft: #fae7f6;
+  --deep: #62244d;
+}
+body[data-theme='dark'][data-accent='sea'] {
+  --accent: #7de6d1;
+  --soft: #173d3e;
+  --deep: #09655d;
+}
+body[data-theme='dark'][data-accent='blue'] {
+  --accent: #a5c7ff;
+  --soft: #26395b;
+  --deep: #234da0;
+}
+body[data-theme='dark'][data-accent='berry'] {
+  --accent: #ffbce9;
+  --soft: #4d2844;
+  --deep: #813566;
+}
+body[data-theme='dark'] button.primary:enabled:not(:hover),
+body[data-theme='dark'] button.primary:disabled {
+  color: #171b26;
+}
+body[data-theme='dark'] #run.busy {
+  color: white;
+}
+body[data-theme='dark'] .error {
+  color: #ffa9b7;
+}
+body[data-theme='dark'] #task {
+  background: #143a37;
+  color: #bdf2e2;
+}
+body[data-theme='dark'] #space {
+  background: var(--bg);
+}
+body[data-theme='dark'] #notes {
+  color: var(--ink);
+}
+footer,
+dialog,
+.panel:not(.studio),
+.sign aside,
+.tools,
+input[type='number'],
+#stamp {
+  background: var(--paper);
+}
+.sign p {
+  color: var(--muted);
+}
+button:enabled:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+button,
+input,
+progress {
+  accent-color: var(--accent);
+}
+#preferences {
+  color: var(--accent);
+  font-weight: 600;
+}
+#options {
+  width: 404px;
+  max-height: 90vh;
+}
+#options label {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+#options select {
+  width: 164px;
+}
+#options input {
+  width: 21px;
+  height: 21px;
+}
+#options .row:last-of-type {
+  margin-top: 14px;
+}
+#options #prefState {
+  margin: 10px 0 0;
+  min-height: 21px;
+  font-size: 13px;
+}
+body[data-size='large']
+  :is(
+    #reading #notes,
+    #task,
+    #reading p,
+    #reading button,
+    .sign p,
+    #steps,
+    aside p,
+    #reading td,
+    #reading th
+  ) {
+  font-size: 17px;
+  line-height: 1.55;
+}
+body[data-size='large'] :is(#code, #lines, #stdin, #out) {
+  font-size: 18px;
+  line-height: 28px;
+}
+body[data-size='large'] #list button {
+  font-size: 15px;
+}
+body[data-motion='normal'] button {
+  transition:
+    background-color 0.14s,
+    border-color 0.14s,
+    color 0.14s,
+    transform 0.1s;
+}
+body[data-motion='normal'] button:active:enabled {
+  transform: translateY(1px);
+}
+body[data-motion='normal'] :is(dialog[open], .learn-stage, #sheet:not([hidden])) {
+  animation: reveal 0.17s ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+body[data-motion='reduce'] *,
+body[data-motion='reduce'] *::before,
+body[data-motion='reduce'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (max-width: 970px) {
+  header {
+    padding: 0 12px;
+    gap: 6px;
+  }
+  header button {
+    padding: 8px 9px;
+  }
+  .brand {
+    margin-right: 3px;
+  }
+  header .brand img {
+    width: 33px;
+  }
+}

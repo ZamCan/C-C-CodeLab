@@ -25,8 +25,11 @@ export async function session(request,env,roles){
  const cookie=request.headers.get('cookie')?.match(/(?:^|;\s*)__Host-codelab=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1];
  const token=bearer||cookie;if(!token)throw new ApiError(401,'authentication_required');
  const hash=await digest(token);
- const user=await env.DB.prepare('SELECT l.*,s.csrf_token FROM sessions s JOIN learners l ON l.id=s.learner_id WHERE s.token_hash=? AND s.revoked=0 AND s.expires_at>?').bind(hash,now()).first();
+ const user=await env.DB.prepare('SELECT l.*,s.csrf_token,s.auth_source,s.bound_account_ref FROM sessions s JOIN learners l ON l.id=s.learner_id WHERE s.token_hash=? AND s.revoked=0 AND s.expires_at>?').bind(hash,now()).first();
  if(!user)throw new ApiError(401,'invalid_session');
+ // An Appwrite-derived grant remains student-only and cannot survive a
+ // changed identity mapping, promotion or disabling its feature switch.
+ if(user.auth_source==='appwrite'&&(!bearer||env.AUTH_ENABLED!=='true'||env.APPWRITE_EXCHANGE_ENABLED!=='true'||user.role!=='student'||user.account_ref!==user.bound_account_ref))throw new ApiError(401,'invalid_session');
  if(!bearer&&!['GET','HEAD'].includes(request.method)){sameOrigin(request,env);if(!user.csrf_token||request.headers.get('x-csrf-token')!==user.csrf_token)throw new ApiError(403,'csrf_rejected');}
  if(roles&&!roles.includes(user.role))throw new ApiError(403,'role_required');
  user.sessionHash=hash;return user;

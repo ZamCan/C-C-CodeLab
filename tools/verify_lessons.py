@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix='codelab-lessons-') as temp:
     work = Path(temp)
     javac = os.environ.get('JAVAC', 'javac')
     java = os.environ.get('JAVA', 'java')
-    run([javac, '-d', work, JAVA / 'Lesson.java', JAVA / 'Curriculum.java', ROOT / 'tools/ExportLessons.java'])
+    run([javac, '-encoding', 'UTF-8', '-d', work, JAVA / 'Lesson.java', JAVA / 'Curriculum.java', ROOT / 'tools/ExportLessons.java'])
     run([java, '-cp', work, 'ExportLessons', work])
     sources = sorted(list(work.glob('*.c')) + list(work.glob('*.cpp')))
     assert len(sources) == 20

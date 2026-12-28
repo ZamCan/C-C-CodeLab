@@ -46,7 +46,7 @@ public final class WelcomeActivity extends Activity {
         // A learner whose account was already verified enters the workspace immediately.
         String verified = getSharedPreferences("academy", MODE_PRIVATE)
                 .getString("last_verified_account", null);
-        if (verified != null && state == null) {
+        if (verified != null || getSharedPreferences("academy", MODE_PRIVATE).getBoolean("guest_entered",false)) {
             enterWorkspace();
             return;
         }
@@ -90,7 +90,7 @@ public final class WelcomeActivity extends Activity {
         // Brand lockup.
         LinearLayout lockup = new LinearLayout(this);
         lockup.setOrientation(LinearLayout.VERTICAL);
-        lockup.setPadding(0, Design.dp(this, 34), 0, 0);
+        lockup.setPadding(0, Design.dp(this, 12), 0, 0);
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.drawable.ic_codelab_brand);
         mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -101,47 +101,51 @@ public final class WelcomeActivity extends Activity {
         wordmark.setPadding(0, Design.dp(this, 18), 0, 0);
         lockup.addView(wordmark);
 
-        TextView track = Design.eyebrow(this, "C & C++ ACADEMY", Design.accent(light));
+        TextView track = Design.eyebrow(this, "C & C++ ACADEMY", Design.accent(this,light));
         track.setPadding(0, Design.dp(this, 8), 0, Design.dp(this, 12));
         lockup.addView(track);
 
         View rule = new View(this);
         GradientDrawable ruleShape = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Design.accent(light), 0x0062e2c2});
+                new int[]{Design.accent(this,light), 0x0062e2c2});
         ruleShape.setCornerRadius(Design.dp(this, 2));
         rule.setBackground(ruleShape);
         lockup.addView(rule, new LinearLayout.LayoutParams(Design.dp(this, 64), Design.dp(this, 3)));
         column.addView(lockup);
 
         TextView promise = Design.text(this,
-                "Learn C and C++ from first principles — then run your own code, offline.",
+                "Write your first program.",
                 22, Design.ink(light), false);
         promise.setPadding(0, Design.dp(this, 26), 0, 0);
         promise.setLineSpacing(Design.dp(this, 5), 1f);
         column.addView(promise);
 
         TextView detail = Design.text(this,
-                "Professor-led lessons with real compiler feedback. No account needed to start.",
+                "Follow a lesson or run your own C and C++ code on this device.",
                 15, Design.muted(light), false);
         detail.setPadding(0, Design.dp(this, 12), 0, 0);
         column.addView(detail);
 
         View space = new View(this);
-        column.addView(space, new LinearLayout.LayoutParams(1, Design.dp(this, 88)));
+        column.addView(space, new LinearLayout.LayoutParams(1, Design.dp(this, 32)));
 
         View google = googleButton(light);
-        column.addView(google, new LinearLayout.LayoutParams(-1, Design.dp(this, 56)));
+        
 
-        android.widget.Button guest = Design.ghost(this, light, "Continue as guest");
+        android.widget.Button guest = Design.primary(this, light, "Continue as guest");
         guest.setContentDescription("Continue as guest. Learning progress is stored on this device.");
-        guest.setOnClickListener(v -> enterWorkspace());
-        LinearLayout.LayoutParams guestParams = new LinearLayout.LayoutParams(-1, Design.dp(this, 56));
+        guest.setOnClickListener(v -> {
+            getSharedPreferences("academy", MODE_PRIVATE).edit().putBoolean("guest_entered",true).putBoolean("guest_mode",true).apply();
+            enterWorkspace();
+        });
+        LinearLayout.LayoutParams guestParams = new LinearLayout.LayoutParams(-1, -2);
         guestParams.topMargin = Design.dp(this, 12);
-        column.addView(guest, guestParams);
+        column.addView(guest, new LinearLayout.LayoutParams(-1,-2));
+        column.addView(google, guestParams);
 
         TextView disclosure = Design.text(this,
                 "Guest progress stays on this device. Signing in later lets you copy it to your account.",
-                12, Design.faint(light), false);
+                13, Design.muted(light), false);
         disclosure.setGravity(Gravity.CENTER);
         disclosure.setPadding(0, Design.dp(this, 16), 0, 0);
         column.addView(disclosure);
@@ -171,6 +175,7 @@ public final class WelcomeActivity extends Activity {
         label.setPadding(Design.dp(this, 12), 0, 0, 0);
         button.addView(label);
         button.setOnClickListener(v -> {
+            getSharedPreferences("academy",MODE_PRIVATE).edit().putBoolean("guest_mode",false).putBoolean("guest_entered",true).apply();
             Intent workspace = new Intent(this, MainActivity.class);
             startActivity(workspace);
             startActivity(new Intent(this, GoogleSignInActivity.class));

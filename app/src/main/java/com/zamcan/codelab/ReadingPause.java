@@ -2,11 +2,11 @@ package com.zamcan.codelab;
 
 import java.util.Locale;
 
-/** Identifies explicit reasoning prompts, including prompts following an authored subtitle. */
+/** Identifies authored prompts for grouping a question with its code example, not for gating reading. */
 final class ReadingPause {
     private ReadingPause() {}
 
-    static boolean required(String text,boolean code,boolean challenge) {
+    static boolean isPrompt(String text,boolean code,boolean challenge) {
         if (challenge) return true;
         if (code) return false;
         for (String paragraph : text.split("\\n\\s*\\n")) {

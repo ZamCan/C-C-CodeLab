@@ -1,5 +1,31 @@
 # Engineering delivery ledger — ZamCan Academy
 
+## December 28, 2026 • Book practice
+
+- Android and desktop shuffle the optional book questions' choices by unit and retain that order locally. The answer ID stays independent of its position. On Android, run the book test in `MixedPracticeTest` to verify a reversed saved order across both languages.
+- Desktop Preview 5 uses the same book units, worked tables, marking guides and 27 sample programs as Android. Only units with code in the current language appear in Book labs. The desktop smoke test exercises retries, reload, the hidden marking guide and the printing cost example in C and C++. Confirm that lesson progress and the learner's other drafts are unchanged.
+
+## December 26, 2026 • Repeat runs
+
+- The December 25 TECNO BF7 check measured 51–55 seconds for short C++ programs. A second run in the same editor can now reuse the last linked program when only input changes. It still starts a new worker with fresh memory, files and output. Any source or header change triggers a build. The cache stays in memory and holds at most one program up to 4 MiB.
+- Run `node tools/test_build_cache.cjs` and compare the **C++ streams** and **C++ new input** durations in Compiler self-test on the same device. The second run checks fresh input, stdout, stderr and actual reuse. The cold build still needs measurement. The earlier seven-case reports predate this eighth case.
+
+## December 29, 2026 • Offline Android follow-up
+
+- At `3fced94` both emulators completed the course checks offline. Both measured a 47 px editor on a 320 × 640 px screen with a 259 px keyboard. The compiler now adapts the controls before allocating space to the editor. The same device assertions cover visibility, minimum height, retained source and rotation. The timeout diagnostic reports only view types and dimensions.
+- The API 35 course navigation test on `b9033b3` recorded an unhandled Appwrite hostname lookup in airplane mode. `MainActivity.restoreVerifiedAccount` now leaves fresh guest sessions local. `CodeLabAccount.verify` returns the offline result when no validated internet connection exists. This retains cached work without granting online access. `EditorWorkspaceTest.disconnectedSessionCheckPreservesLocalAccess` checks the disconnected path.
+- The API 36 keyboard test timed out at the portrait editor height check. `MainActivity.openCompilerScreen` hides secondary rows earlier on a short display while typing. `ResponsiveWorkspaceSettingsTest.compilerStaysUsableWithImeAndRotation` still requires the editor to reach 120 dp in portrait with the keyboard open and checks Run and Input through rotation. Timeout reports include viewport, keyboard and editor dimensions. Verify the same transitions on physical hardware with a tall keyboard.
+
+## December 25, 2026 • Candidate checks
+
+- **Mixed practice** — Open Courses → Practice on Android or the Mixed practice button above the desktop lesson list. Verify five different topics, resume after a selection and after grading, then start a new round and check that no previous question repeats. The bank is shared. The Android unit tests include `ChoiceOrderTest`. Run `node desktop/test-practice.cjs` for the bank checks and 1,000 random rounds, then run the packaged desktop tests for interaction and scoring. These exercises are separate from certification.
+
+- **Done** — On the release branch, `b73fa2c` prevents WASI directory reads during file status checks. The packaged engine passed 20 integration cases, 23 curriculum examples and 10 project solutions on Windows. Run `node tools/test_packaged_compiler.cjs` with no flags, then with `--curriculum` and `--projects` separately. The runner now fails if the compiler logs an assertion.
+- **Done** — Local debug APK signature verification, unsigned APK alignment, bundletool validation and compiler payload comparison passed for version 0.5.1 (6). These checks cover the bundled files. The debug signing key is for testing only.
+- **Done** — At `73199e5`, [Windows and Ubuntu 24.04](https://github.com/ZamCan/C-C-CodeLab/actions/runs/51784338210) ran extracted packages including C input, C++ output, compile diagnostics, draft recovery, Stop and source copy checks. See [desktop build and test instructions](../desktop/README.md). [Android verification](https://github.com/ZamCan/C-C-CodeLab/actions/runs/51784338105) passed on the API 35 emulator, including offline WebView compilation. The [unsigned release](https://github.com/ZamCan/C-C-CodeLab/actions/runs/51784338071) passed on that revision.
+- **Partial** — Migrate to [target SDK 36 for Play submissions](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en-en) and handle [Android 16 Back navigation](https://developer.android.com/about/versions/16/behavior-changes-16) without raising the API 26 minimum. Recheck both API 35 and 36 emulators on the new revision. PR checks test the proposed merge on each update.
+- **Pending** — Run physical-device checks, review compact layouts against the reference states, confirm deployment and production settings, then verify the final signed packages. No public release is approved by this entry.
+
 **Target:** Monday 2026-11-16 for a real installable preview if achievable. **Reality rule:** dates are goals, not evidence. Keep this ledger updated with commit, command, output and device test evidence.
 
 ## Observed starting state (2026-11-14)
@@ -336,3 +362,9 @@ no Android device/emulator was available, so on-device launch and screenshot rev
 ### Native lesson checkpoints and completion
 
 Building on `2a22585`, the authored C and C++ lessons require a saved opening prediction. Skip advances through reading to the next question. The footer checks a selected answer before enabling progression. The completion screen distinguishes first-attempt accuracy from eventual mastery and accumulates focused study time across visits. Previously completed checkpoints without a recorded first attempt are excluded from accuracy. Android instrumentation covers a complete lesson with a wrong answer, a retry, a correct answer and a measured 50% result.
+
+## 2026-12-26 — textbook and exam preparation
+
+- The existing ZamCan Nexus Worker and D1 binding `DB` (`zamcan-codelab-certification`) are preserved. Public /health returned preview_only=true, exams_enabled=false, credential_issuance=false, authentication=false. No cloud deployment, production data write, migration, billing or flag change was performed.
+- The public app contains formative exercises. Certification questions and answer keys are held separately. Migration 0004 only adds source reference metadata. Live use requires independent academic review, a larger pool of questions and practical assessment.
+- The public test suite uses synthetic records. Private exam review is separate. No eligibility data or live exam access was created.

@@ -18,6 +18,7 @@
   "vars": {
     "PUBLIC_ORIGIN": "https://zamcan-codelab-certification.zamcan-nexus.workers.dev",
     "AUTH_ENABLED": "false",
+    "APPWRITE_EXCHANGE_ENABLED": "false",
     "EXAMS_ENABLED": "false",
     "ISSUANCE_ENABLED": "false",
     "ISSUER_KEY_ID": "https://zamcan-codelab-certification.zamcan-nexus.workers.dev/#keys/issuer-1"

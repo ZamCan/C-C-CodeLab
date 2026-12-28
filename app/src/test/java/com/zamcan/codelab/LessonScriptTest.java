@@ -39,7 +39,7 @@ public class LessonScriptTest {
                 assertNotNull("example path is present", beat.source);
                 assertTrue(beat.source.length() > 8);
             }
-            if (beat.scored()) {
+            if (beat.scored() || beat.kind == Beat.Kind.PREDICT) {
                 assertNotNull("checkpoint has options", beat.options);
                 assertTrue("checkpoint has a real choice", beat.options.length >= 2);
                 assertTrue("answer index is in range", beat.answer >= 0 && beat.answer < beat.options.length);
@@ -63,6 +63,15 @@ public class LessonScriptTest {
             for (LessonScript.Lesson lesson : lessons) {
                 assertTrue("lesson ids are unique", ids.add(lesson.id()));
                 assertLesson(lesson, cpp);
+            }
+        }
+    }
+
+    @Test public void onlyKnowledgeChecksAreScored() {
+        for (boolean cpp : new boolean[]{false, true}) {
+            for (LessonScript.Lesson lesson : LessonScript.lessons(cpp)) {
+                for (Beat beat : lesson.beats)
+                    assertEquals(beat.kind == Beat.Kind.CHECK, beat.scored());
             }
         }
     }

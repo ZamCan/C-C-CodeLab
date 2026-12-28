@@ -35,7 +35,9 @@ public class PackagedCompilerTest {
             Log.i("CodeLabCompilerTest", result);
             assertTrue(result, result.contains("PASS C input / output"));
             assertTrue(result, result.contains("PASS C++ containers"));
-            assertTrue(result, result.contains("Observed passes: 6 / 6."));
+            assertTrue(result, result.contains("PASS C++ streams"));
+            assertTrue(result, result.contains("PASS C++ new input"));
+            assertTrue(result, result.contains("Observed passes: 8 / 8."));
         }
     }
 

@@ -1,6 +1,7 @@
 import {officialName} from './exam-identity.mjs';
 import {verifyExamChallenge} from './turnstile.mjs';
 import {authRoute} from './auth.mjs';
+import {appwriteMobileRoute} from './appwrite-mobile.mjs';
 import {credentialRoute} from './credentials.mjs';
 import {dashboardRoute} from './dashboard.mjs';
 import {session,limit,secure} from './security.mjs';
@@ -86,7 +87,7 @@ async function route(request,env) {
     try {
       const path=new URL(request.url).pathname;
       if(path==='/v1/exams/challenge-config'&&request.method==='GET')return json({sitekey:env.TURNSTILE_SITE_KEY||null,ready:!!(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET_KEY)});
-      if(path==='/health'&&request.method==='GET')return json({service:'zamcan-certification',exams_enabled:env.EXAMS_ENABLED==='true',credential_issuance:env.ISSUANCE_ENABLED==='true',authentication:env.AUTH_ENABLED==='true'});
+      if(path==='/health'&&request.method==='GET')return json({service:'zamcan-certification',exams_enabled:env.EXAMS_ENABLED==='true',credential_issuance:env.ISSUANCE_ENABLED==='true',authentication:env.AUTH_ENABLED==='true',appwrite_exchange_enabled:env.AUTH_ENABLED==='true'&&env.APPWRITE_EXCHANGE_ENABLED==='true'});
       if(!path.startsWith('/v1/')&&!path.startsWith('/.well-known/')){
         if(!env.ASSETS)throw new ApiError(503,'dashboard_not_built');
         const url=new URL(request.url);if(path==='/'||path.startsWith('/verify/')||path==='/connect')url.pathname='/index.html';
@@ -94,7 +95,7 @@ async function route(request,env) {
       }
       if(!env.DB)throw new ApiError(503,'database_not_configured');
       await limit(request,env,'api',120);
-      for(const handler of [authRoute,credentialRoute,dashboardRoute]){const response=await handler(request,env,path);if(response)return response;}
+      for(const handler of [appwriteMobileRoute,authRoute,credentialRoute,dashboardRoute]){const response=await handler(request,env,path);if(response)return response;}
       if(!env.DB || env.EXAMS_ENABLED!=='true')throw new ApiError(503,'exam_service_not_enabled');
       const learner=await authenticate(request,env);
       if(path==='/v1/exams/attempts'&&request.method==='POST')return await createAttempt(request,env,learner);
