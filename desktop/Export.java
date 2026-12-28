@@ -1,6 +1,9 @@
-import com.zamcan.codelab.*;
+package com.zamcan.codelab;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 public class Export {
     static String enc(String s) {
         StringBuilder b = new StringBuilder("\"");
@@ -9,7 +12,41 @@ public class Export {
         }
         return b.append('"').toString();
     }
+    static String strings(String[] values) {
+        return Arrays.stream(values).map(Export::enc).collect(Collectors.joining(",", "[", "]"));
+    }
+
+    static void exportBook(String path) throws IOException {
+        try (var writer = new PrintWriter(path, StandardCharsets.UTF_8)) {
+            writer.print("[");
+            boolean first = true;
+            for (boolean cpp : new boolean[]{false, true}) {
+                for (var unit : AcademicBook.UNITS) {
+                    String asset = unit.asset(cpp);
+                    if (asset == null) continue;
+                    if (!first) writer.print(",");
+                    first = false;
+                    String rows = Arrays.stream(unit.rows).map(Export::strings)
+                            .collect(Collectors.joining(",", "[", "]"));
+                    writer.printf("{\"lang\":\"%s\",\"id\":%s,\"title\":%s,\"asset\":%s,\"stdin\":%s,",
+                            cpp ? "cpp" : "c", enc(unit.id), enc(unit.title), enc(asset), enc(unit.sampleInput));
+                    writer.printf("\"notes\":%s,\"book\":{\"goal\":%s,\"steps\":%s,\"example\":%s,",
+                            enc(unit.definition), enc(unit.objective), strings(unit.method), enc(unit.example));
+                    writer.printf("\"headers\":%s,\"rows\":%s,\"takeaway\":%s,\"reference\":%s,",
+                            strings(unit.headers), rows, enc(unit.takeaway),
+                            enc(AcademicBook.TITLE + " · " + AcademicBook.AUTHOR + " · " + unit.reference()));
+                    writer.printf("\"quiz\":%s,\"options\":%s,\"answer\":%d,\"feedback\":%s,\"exam\":%s,\"model\":%s}}",
+                            enc(unit.quiz), strings(unit.options), unit.correct,
+                            enc(unit.quizFeedback), enc(unit.exam), enc(unit.model));
+                }
+            }
+            writer.print("]");
+            if (writer.checkError()) throw new IOException("Could not export book labs");
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        exportBook(args[1]);
         try (var writer=new PrintWriter(args[0],StandardCharsets.UTF_8)) {
             writer.print("[");
             int n=0;

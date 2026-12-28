@@ -272,6 +272,18 @@ pre {
   background: var(--soft);
   opacity: 1;
 }
+#quiz li,
+#quiz details {
+  line-height: 1.55;
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+#quiz summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 10px;
+  font-weight: 600;
+}
 #quiz table {
   width: 100%;
   border-collapse: collapse;

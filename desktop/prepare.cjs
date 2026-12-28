@@ -51,9 +51,13 @@ async function prepare() {
     'build/classes',
     src + 'Lesson.java',
     src + 'Curriculum.java',
+    src + 'AcademicBook.java',
     'Export.java',
   ]);
-  cp.execFileSync('java', ['-cp', 'build/classes', 'Export', ui + '/lessons.json']);
+  cp.execFileSync('java', [
+    '-cp', 'build/classes', 'com.zamcan.codelab.Export', ui + '/lessons.json', 'build/book.json',
+  ]);
+  const units = JSON.parse(read('build/book.json'));
   const labs = JSON.parse(read(assets + 'projects/tests.json'));
   const extra = [];
   for (const lang of ['c', 'cpp']) {
@@ -77,6 +81,13 @@ async function prepare() {
           'Run the program, change one value and compare your results.\n\nExpected output\n' +
           code.split('/* expect:')[1].split('*/')[0].trim(),
         stdin: fs.existsSync(stdin) ? read(stdin) : '',
+      });
+    }
+    for (const { asset, ...unit } of units.filter((u) => u.lang === lang)) {
+      extra.push({
+        ...unit,
+        group: 'Book labs',
+        code: read(assets + asset).replaceAll('\r', ''),
       });
     }
     for (const lab of labs) {

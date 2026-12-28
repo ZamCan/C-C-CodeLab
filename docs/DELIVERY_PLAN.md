@@ -1,5 +1,10 @@
 # Engineering delivery ledger — ZamCan Academy
 
+## December 28, 2026 • Book practice
+
+- Android and desktop shuffle the optional book questions' choices by unit and retain that order locally. The answer ID stays independent of its position. On Android, run the book test in `MixedPracticeTest` to verify a reversed saved order across both languages.
+- Desktop Preview 5 uses the same book units, worked tables, marking guides and 27 sample programs as Android. Only units with code in the current language appear in Book labs. The desktop smoke test exercises retries, reload, the hidden marking guide and the printing cost example in C and C++. Confirm that lesson progress and the learner's other drafts are unchanged.
+
 ## December 26, 2026 • Repeat runs
 
 - The December 25 TECNO BF7 check measured 51–55 seconds for short C++ programs. A second run in the same editor can now reuse the last linked program when only input changes. It still starts a new worker with fresh memory, files and output. Any source or header change triggers a build. The cache stays in memory and holds at most one program up to 4 MiB.

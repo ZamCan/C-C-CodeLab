@@ -260,17 +260,62 @@ function lessonView(l) {
   render(stage);
 }
 let leaveLesson;
+function bookView(l) {
+  const { book } = l;
+  const pane = $('quiz');
+  $('goal').textContent = book.goal;
+  item(pane, 'h2', 'Work through the example');
+  const steps = item(pane, 'ol', '');
+  for (const step of book.steps) item(steps, 'li', step);
+  item(pane, 'p', book.example);
+  const table = item(pane, 'table', '');
+  table.setAttribute('aria-label', 'Worked example');
+  const head = item(table, 'tr', '');
+  for (const label of book.headers) item(head, 'th', label).scope = 'col';
+  for (const row of book.rows) {
+    const tr = item(table, 'tr', '');
+    for (const value of row) item(tr, 'td', value);
+  }
+  item(pane, 'p', book.takeaway);
+  item(pane, 'h2', book.quiz);
+  const key = 'book-order-v1:' + l.id;
+  const order = (state[key] = practice.order(book.options.length, state[key]));
+  const buttons = [];
+  for (const id of order) {
+    const b = item(pane, 'button', book.options[id]);
+    buttons.push(b);
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      for (const option of buttons) option.setAttribute('aria-pressed', String(option === b));
+      const correct = id === book.answer;
+      feedback.className = correct ? 'correct' : 'error';
+      feedback.textContent = (correct ? 'Correct. ' : 'Try again. ') + book.feedback;
+      feedback.scrollIntoView({ block: 'nearest' });
+    };
+  }
+  const feedback = item(pane, 'p', '');
+  feedback.setAttribute('role', 'status');
+  item(pane, 'h2', 'Exam practice');
+  item(pane, 'p', book.exam);
+  const guide = item(pane, 'details', '');
+  item(guide, 'summary', 'Compare with the marking guide');
+  item(guide, 'p', book.model);
+  item(pane, 'p', book.reference, 'hint');
+}
+
 function displayReading(l) {
   leaveLesson?.();
   leaveLesson = null;
   $('notes').hidden = false;
   $('task').hidden = false;
-  $('goal').hidden = $('rail').hidden = !l.question;
+  $('goal').hidden = !l.question && !l.book;
+  $('rail').hidden = !l.question;
   $('quiz').replaceChildren();
   if (l.question) {
     lessonView(l);
     return;
   }
+  if (l.book) bookView(l);
   const seq = track(),
     index = seq.indexOf(l);
   $('back').textContent = '‹ Back';
@@ -478,7 +523,7 @@ window.onbeforeunload = (e) => {
   catalog = [...lessons, ...extra].map((l) => ({
     ...l,
     group: l.group || 'Lessons',
-    key: l.lang + '-' + (l.group || 'lesson') + '-' + l.title,
+    key: l.lang + '-' + (l.group || 'lesson') + '-' + (l.book ? l.id : l.title),
   }));
   catalog.push(...JSON.parse(localStorage.getItem('imports') || '[]'));
   choose(catalog.find((l) => l.key === state.last) || catalog[0]);

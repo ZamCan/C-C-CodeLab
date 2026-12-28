@@ -14,6 +14,19 @@ const packaged = path.join(
   productName + (windows ? '.exe' : ''),
 );
 assert(fs.existsSync(packaged), 'Run the packaging step on this platform first.');
+const catalog = JSON.parse(fs.readFileSync(
+  path.join(path.dirname(packaged), 'resources/app/ui/catalog.json'), 'utf8'));
+for (const lang of ['c', 'cpp']) {
+  const labs = catalog.filter(entry => entry.lang === lang && entry.book);
+  assert.equal(labs.length, lang === 'c' ? 15 : 16);
+  assert.equal(new Set(labs.map(lab => lab.id)).size, labs.length);
+  for (const {book, code, stdin} of labs) {
+    assert.equal(new Set(book.options).size, 3);
+    assert(book.options[book.answer] && book.feedback && book.model);
+    assert(book.rows.every(row => row.length === book.headers.length));
+    assert(code.includes('main(') && typeof stdin === 'string');
+  }
+}
 const qa = path.join(__dirname, 'build', 'qa');
 fs.mkdirSync(qa, { recursive: true });
 process.chdir(qa);
@@ -198,6 +211,37 @@ process.chdir(qa);
       assert.equal(fs.readFileSync(output, 'utf8'), original + ' // edited');
       assert.equal(fs.readFileSync(input, 'utf8'), original);
       console.log('Opened and edited a local file, saved a copy, verified original');
+
+      for (const track of ['cpp', 'c']) {
+        await get('#' + track).click();
+        await get('#list button').filter({hasText:'Problem definition and analysis'}).click();
+        assert.equal(await get('#stdin').inputValue(), '6\n');
+        assert.equal(await get('#quiz table tr').count(), 4);
+        assert(await get('#reading').evaluate(pane => pane.scrollWidth <= pane.clientWidth));
+        const choices = get('#quiz button');
+        const order = await choices.allTextContents();
+        assert.equal(new Set(order).size, 3);
+        await choices.filter({hasText:'Display shillings'}).click();
+        assert.match(await get('#quiz [role=status]').innerText(), /^Try again/);
+        await pg.reload();
+        await pg.waitForSelector('#quiz button');
+        assert.deepEqual(await choices.allTextContents(), order);
+        await choices.filter({hasText:'Reject a negative'}).click();
+        assert.match(await get('#quiz [role=status]').innerText(), /^Correct/);
+        assert.equal(await get('#count').innerText(), track === 'c' ? '1/10' : '0/10');
+        assert(await get('#quiz details p').isHidden());
+        await get('#quiz summary').click();
+        assert(await get('#quiz details p').isVisible());
+        await get('#run').click();
+        await pg.waitForFunction(() => !document.querySelector('#run').classList.contains('busy'),
+          null, {timeout:130000});
+        assert.match(await get('#out').innerText(), /Printing cost: 500 shillings/);
+        if (track === 'c') {
+          await get('#quiz table').evaluate(table => table.scrollIntoView({block:'start'}));
+          await pg.screenshot({path:'book.png'});
+        }
+      }
+      console.log('PASS: book lab retries, saved order, marking guide, C and C++ with sample input');
 
       assert.deepEqual(errors, []);
       console.log('PASS:', process.platform, target, 'no page errors or failed assertions');

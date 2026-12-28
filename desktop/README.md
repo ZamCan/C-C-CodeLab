@@ -1,5 +1,7 @@
 # CodeLab on Windows and Linux
 
+Preview 5 adds **Book labs** between Examples and Project labs. Each lab pairs an original explanation and worked table with editable code, sample input, a knowledge check and an optional marking guide. Try the question before opening the guide. The lab choices keep their order if you retry or reopen the lab. Book labs leave your ten-lesson progress unchanged. The page references point to *Principles of Programming* compiled by Rogers Mushabe. The PDF is not included.
+
 Preview 4 adds **Mixed practice** above the lesson list. Each round draws five questions from five topics, shuffles the answer choices and skips the previous round's questions. Close the window and reopen Mixed practice to continue with the same choices, selection and score. Practice does not change course completion or exam grades. Run `node test-practice.cjs` in this directory to check the shared question bank and round selection.
 
 Preview 3 adds [guided lesson stages](LESSON_REVIEW.md) for both tracks. Read the explanation and compare the trace to the starter code. Make a prediction, select Check, then answer the four-choice question. The lesson resumes at the last stage after relaunch. Progress and accuracy count actual answers. The compiler displays elapsed time while it works. Select Stop to cancel.
