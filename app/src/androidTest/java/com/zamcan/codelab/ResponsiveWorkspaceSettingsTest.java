@@ -238,7 +238,20 @@ public final class ResponsiveWorkspaceSettingsTest {
                     .append(" density=").append(a.getResources().getDisplayMetrics().density);
             if(Build.VERSION.SDK_INT>=30 && root.getRootWindowInsets()!=null)
                 state.append(" imeBottom=").append(root.getRootWindowInsets().getInsets(WindowInsets.Type.ime()).bottom);
-            if(current!=null)state.append(" editor=").append(current.getWidth()).append('x').append(current.getHeight());
+            if(current!=null){
+                state.append(" editor=").append(current.getWidth()).append('x').append(current.getHeight());
+                for(View child=current;child.getParent() instanceof ViewGroup;){
+                    ViewGroup parent=(ViewGroup)child.getParent();
+                    state.append(" in ").append(parent.getClass().getSimpleName()).append(':').append(parent.getHeight());
+                    for(int i=0;i<parent.getChildCount();i++){
+                        View sibling=parent.getChildAt(i);
+                        if(sibling!=child && sibling.getVisibility()==View.VISIBLE)
+                            state.append(" +").append(sibling.getClass().getSimpleName()).append(':').append(sibling.getHeight());
+                    }
+                    if(parent==root)break;
+                    child=parent;
+                }
+            }
         });
         fail(state.toString());
     }

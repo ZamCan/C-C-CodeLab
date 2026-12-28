@@ -12,6 +12,7 @@
 
 ## December 29, 2026 • Offline Android follow-up
 
+- At `3fced94` both emulators completed the course checks offline. Both measured a 47 px editor on a 320 × 640 px screen with a 259 px keyboard. The compiler now adapts the controls before allocating space to the editor. The same device assertions cover visibility, minimum height, retained source and rotation. The timeout diagnostic reports only view types and dimensions.
 - The API 35 course navigation test on `b9033b3` recorded an unhandled Appwrite hostname lookup in airplane mode. `MainActivity.restoreVerifiedAccount` now leaves fresh guest sessions local. `CodeLabAccount.verify` returns the offline result when no validated internet connection exists. This retains cached work without granting online access. `EditorWorkspaceTest.disconnectedSessionCheckPreservesLocalAccess` checks the disconnected path.
 - The API 36 keyboard test timed out at the portrait editor height check. `MainActivity.openCompilerScreen` hides secondary rows earlier on a short display while typing. `ResponsiveWorkspaceSettingsTest.compilerStaysUsableWithImeAndRotation` still requires the editor to reach 120 dp in portrait with the keyboard open and checks Run and Input through rotation. Timeout reports include viewport, keyboard and editor dimensions. Verify the same transitions on physical hardware with a tall keyboard.
 

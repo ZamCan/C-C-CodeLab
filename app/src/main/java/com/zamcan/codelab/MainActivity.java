@@ -1058,7 +1058,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         handler.removeCallbacks(autosave);editor=null;dirty=false;screen="editor";outputVisible=false;
         standardInput="";buildAllProjectFiles=false;pendingLabPrediction=null;runWhenReady=false;
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(light?0xfffffbff:0xff100b19);
-        LinearLayout stack=new LinearLayout(this);stack.setOrientation(LinearLayout.VERTICAL);root.addView(stack,new FrameLayout.LayoutParams(-1,-1));
         root.setOnApplyWindowInsetsListener((v,insets)->{
             // adjustResize already shrinks the workspace for the IME. Do not add the IME
             // bottom inset again, which would leave only a thin strip of source editor.
@@ -1073,8 +1072,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             return insets;
         });
         View toolbar=topBar("editor");
-        stack.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(52)));
-        workspace=new FrameLayout(this);workspace.setClipChildren(true);workspace.setClipToPadding(true);stack.addView(workspace,new LinearLayout.LayoutParams(-1,0,1));
+        workspace=new FrameLayout(this);workspace.setClipChildren(true);workspace.setClipToPadding(true);
 
         editorPane=new LinearLayout(this);editorPane.setOrientation(LinearLayout.VERTICAL);editorPane.setPadding(dp(14),dp(2),dp(14),dp(8));
         workspace.addView(editorPane,new FrameLayout.LayoutParams(-1,-1));
@@ -1157,38 +1155,49 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         workspace.addView(outputPane,new FrameLayout.LayoutParams(-1,-1));
 
         View navigation=bottomNav("editor");
-        stack.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
-        // Reclaim vertical space when the IME opens or the phone is rotated.
+        // Select the controls before LinearLayout distributes the remaining height.
+        // Changing them after layout can leave the weighted editor at its old size
+        // for the entire time the keyboard is visible.
         final CodeEditor currentEditor=editor;
-        stack.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-            if(editor!=currentEditor)return;
-            int height=b-t;
-            WindowInsets current=root.getRootWindowInsets();
-            boolean ime=Build.VERSION.SDK_INT>=30 && current!=null && current.isVisible(WindowInsets.Type.ime());
-            boolean compact=ime || height<dp(510);
-            boolean veryShort=height<dp(280);
-            boolean sideActions=height<dp(260) && r-l>dp(500);
-            // In landscape with the keyboard raised, actions occupy a narrow side
-            // rail instead of consuming another complete row of precious editor height.
-            int desiredOrientation=sideActions?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL;
-            if(editorPane.getOrientation()!=desiredOrientation){
-                editorPane.setOrientation(desiredOrientation);
-                editorCard.setLayoutParams(sideActions?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
-                runRow.setLayoutParams(sideActions?new LinearLayout.LayoutParams(Math.min(dp(280),(r-l)/3),-1):new LinearLayout.LayoutParams(-1,-2));
-                runRow.setGravity(sideActions?Gravity.CENTER_VERTICAL:Gravity.NO_GRAVITY);
-                runRow.setPadding(sideActions?dp(8):0,sideActions?0:dp(6),0,0);
-                editorPane.setPadding(dp(14),veryShort?dp(2):dp(4),dp(14),veryShort?dp(2):dp(8));
-                editor.setPadding(dp(56),sideActions?dp(4):dp(12),dp(10),sideActions?dp(4):dp(12));
+        final LinearLayout pane=editorPane;
+        final TextView status=editorState;
+        final LinearLayout.LayoutParams normalCard=new LinearLayout.LayoutParams(-1,0,1);
+        final LinearLayout.LayoutParams narrowCard=new LinearLayout.LayoutParams(0,-1,1);
+        final LinearLayout.LayoutParams actionsBelow=new LinearLayout.LayoutParams(-1,-2);
+        final LinearLayout.LayoutParams actionsBeside=new LinearLayout.LayoutParams(0,-1);
+        LinearLayout stack=new LinearLayout(this){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                int width=MeasureSpec.getSize(widthSpec),height=MeasureSpec.getSize(heightSpec);
+                WindowInsets current=root.getRootWindowInsets();
+                boolean ime=Build.VERSION.SDK_INT>=30 && current!=null && current.isVisible(WindowInsets.Type.ime());
+                boolean compact=ime || height<dp(510);
+                boolean veryShort=height<dp(280);
+                boolean sideActions=height<dp(260) && width>dp(500);
+                int orientation=sideActions?HORIZONTAL:VERTICAL;
+                if(pane.getOrientation()!=orientation){
+                    pane.setOrientation(orientation);
+                    editorCard.setLayoutParams(sideActions?narrowCard:normalCard);
+                    runRow.setLayoutParams(sideActions?actionsBeside:actionsBelow);
+                    runRow.setGravity(sideActions?Gravity.CENTER_VERTICAL:Gravity.NO_GRAVITY);
+                    runRow.setPadding(sideActions?dp(8):0,sideActions?0:dp(6),0,0);
+                    currentEditor.setPadding(dp(56),sideActions?dp(4):dp(12),dp(10),sideActions?dp(4):dp(12));
+                }
+                if(sideActions)actionsBeside.width=Math.min(dp(280),width/3);
+                pane.setPadding(dp(14),dp(2),dp(14),veryShort?dp(2):dp(8));
+                toolbar.setVisibility(compact?GONE:VISIBLE);
+                navigation.setVisibility(compact?GONE:VISIBLE);
+                fileRow.setVisibility(height<dp(335) || (ime && height<dp(400))?GONE:VISIBLE);
+                status.setVisibility(height<dp(365) || (ime && height<dp(440))?GONE:VISIBLE);
+                tools.setVisibility(veryShort || (ime && height<dp(315))?GONE:VISIBLE);
+                currentEditor.setAssistanceSuppressed(veryShort);
+                super.onMeasure(widthSpec,heightSpec);
             }
-            toolbar.setVisibility(compact?View.GONE:View.VISIBLE);
-            navigation.setVisibility(compact?View.GONE:View.VISIBLE);
-            // Budget for the 48dp suggestions, Run row and editor before showing
-            // secondary controls. The keyboard height varies even at the same density.
-            fileRow.setVisibility(height<dp(335) || (ime && height<dp(400))?View.GONE:View.VISIBLE);
-            editorState.setVisibility(height<dp(365) || (ime && height<dp(440))?View.GONE:View.VISIBLE);
-            tools.setVisibility(veryShort || (ime && height<dp(315))?View.GONE:View.VISIBLE);
-            currentEditor.setAssistanceSuppressed(veryShort);
-        });
+        };
+        stack.setOrientation(LinearLayout.VERTICAL);
+        stack.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(52)));
+        stack.addView(workspace,new LinearLayout.LayoutParams(-1,0,1));
+        stack.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(stack,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
         setCompilerState("Checking the offline runtime…",false);
         runButton.setOnClickListener(v->runCurrent());
