@@ -145,7 +145,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     /** Verifies the server session; account storage is opened only for a confirmed identity. */
     private void restoreVerifiedAccount() {
-        if(account==null || settings().getBoolean(GUEST_MODE,false))return;
+        // A first launch has no account to restore. Explicit sign-in sets guest_mode
+        // to false, and older installations can have a remembered user without that flag.
+        if(account==null || settings().getBoolean(GUEST_MODE,!settings().contains(LAST_VERIFIED_USER)))return;
         final long request=++accountVerificationGeneration;
         account.verify(new CodeLabAccount.Result() {
             @Override public void authenticated(String id) { authenticated(id,"",""); }
@@ -1180,9 +1182,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             }
             toolbar.setVisibility(compact?View.GONE:View.VISIBLE);
             navigation.setVisibility(compact?View.GONE:View.VISIBLE);
-            fileRow.setVisibility(height<dp(335)?View.GONE:View.VISIBLE);
-            editorState.setVisibility(height<dp(365)?View.GONE:View.VISIBLE);
-            tools.setVisibility(veryShort?View.GONE:View.VISIBLE);
+            // Budget for the 48dp suggestions, Run row and editor before showing
+            // secondary controls. The keyboard height varies even at the same density.
+            fileRow.setVisibility(height<dp(335) || (ime && height<dp(400))?View.GONE:View.VISIBLE);
+            editorState.setVisibility(height<dp(365) || (ime && height<dp(440))?View.GONE:View.VISIBLE);
+            tools.setVisibility(veryShort || (ime && height<dp(315))?View.GONE:View.VISIBLE);
             currentEditor.setAssistanceSuppressed(veryShort);
         });
         setContentView(root);

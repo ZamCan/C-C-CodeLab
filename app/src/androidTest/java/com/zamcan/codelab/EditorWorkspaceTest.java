@@ -32,6 +32,19 @@ import static org.junit.Assert.*;
 /** Real Android home navigation, keyboard typing and accepting a completion in the scratch editor. */
 @RunWith(AndroidJUnit4.class)
 public final class EditorWorkspaceTest {
+    @Test public void disconnectedSessionCheckPreservesLocalAccess() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.net.ConnectivityManager connectivity=context.getSystemService(android.net.ConnectivityManager.class);
+        org.junit.Assume.assumeTrue("Requires an offline device",connectivity.getActiveNetwork()==null);
+        AtomicBoolean unavailable=new AtomicBoolean();
+        CodeLabAccount.shared(context).verify(new CodeLabAccount.Result() {
+            @Override public void authenticated(String id){fail("Offline identity cannot authorize cloud access");}
+            @Override public void unauthenticated(String reason){fail("Network loss must not expire a local account");}
+            @Override public void unavailable(String reason){unavailable.set(true);}
+        });
+        assertTrue("Offline verification must finish without scheduling a remote lookup",unavailable.get());
+    }
+
     @Test public void systemBackReturnsFromCoursesToHome() {
         Instrumentation device = InstrumentationRegistry.getInstrumentation();
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {

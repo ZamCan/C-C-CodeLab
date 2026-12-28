@@ -229,7 +229,18 @@ public final class ResponsiveWorkspaceSettingsTest {
             try{scenario.onActivity(a->found.set(a.hasWindowFocus()&&condition.test(a)));}catch(IllegalStateException transition){found.set(false);}
             if(found.get())return;SystemClock.sleep(150);
         }while(SystemClock.uptimeMillis()<deadline);
-        fail("Timed out waiting for expected device screen");
+        StringBuilder state=new StringBuilder("Timed out waiting for expected device screen");
+        scenario.onActivity(a->{
+            View root=a.findViewById(android.R.id.content);
+            CodeEditor current=editorOrNull(a);
+            state.append(" focus=").append(a.hasWindowFocus()).append(" viewport=")
+                    .append(root.getWidth()).append('x').append(root.getHeight())
+                    .append(" density=").append(a.getResources().getDisplayMetrics().density);
+            if(Build.VERSION.SDK_INT>=30 && root.getRootWindowInsets()!=null)
+                state.append(" imeBottom=").append(root.getRootWindowInsets().getInsets(WindowInsets.Type.ime()).bottom);
+            if(current!=null)state.append(" editor=").append(current.getWidth()).append('x').append(current.getHeight());
+        });
+        fail(state.toString());
     }
     private static View find(View v,Predicate<View> condition){
         if(!v.isShown())return null;

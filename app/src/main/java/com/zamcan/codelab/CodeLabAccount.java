@@ -1,6 +1,9 @@
 package com.zamcan.codelab;
 
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import io.appwrite.Client;
 import io.appwrite.coroutines.CoroutineCallback;
 import io.appwrite.exceptions.AppwriteException;
@@ -20,8 +23,10 @@ public final class CodeLabAccount {
     private static volatile CodeLabAccount instance;
     private final Account account;
     private final Client client;
+    private final ConnectivityManager connectivity;
 
     public CodeLabAccount(Context context) {
+        connectivity = context.getApplicationContext().getSystemService(ConnectivityManager.class);
         // Appwrite 23.1.0 exposes both the Kotlin endpoint property setter (void) and a
         // fluent setEndpoint(String): Client. Java cannot disambiguate those overloads, so
         // the endpoint is configured through the documented constructor instead.
@@ -55,6 +60,15 @@ public final class CodeLabAccount {
      * {@code unavailable} so already verified offline data is preserved.
      */
     public void verify(Result callback) {
+        // An offline session is still valid locally. Do not start the SDK's async
+        // account lookup when the default network is absent or behind a captive portal.
+        Network active = connectivity == null ? null : connectivity.getActiveNetwork();
+        NetworkCapabilities network = active == null ? null : connectivity.getNetworkCapabilities(active);
+        if (network == null || !network.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                || !network.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+            callback.unavailable("Unable to verify session while offline");
+            return;
+        }
         try {
             account.get(new CoroutineCallback<>((user, error) -> {
                 if (error != null) {
