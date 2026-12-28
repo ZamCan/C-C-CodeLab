@@ -1,7 +1,12 @@
 package com.zamcan.codelab;
 
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.SharedPreferences;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.json.JSONArray;
@@ -14,6 +19,47 @@ import static org.junit.Assert.*;
 /** Exercise the packaged bank and real persistence without touching a learner's profile. */
 @RunWith(AndroidJUnit4.class)
 public class MixedPracticeTest {
+    private static void findChoices(View view, AcademicBook.Unit unit, java.util.List<Button> choices) {
+        if (view instanceof Button button && java.util.Arrays.asList(unit.options).contains(button.getText().toString()))
+            choices.add(button);
+        if (view instanceof ViewGroup group)
+            for (int i = 0; i < group.getChildCount(); i++) findChoices(group.getChildAt(i), unit, choices);
+    }
+
+    @Test public void bookRendersSavedOrderAndGradesByAnswerId() {
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context base = instrumentation.getTargetContext();
+        SharedPreferences prefs = base.getSharedPreferences("book-order-test", Context.MODE_PRIVATE);
+        Context isolated = new ContextWrapper(base) {
+            @Override public SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
+        };
+        var unit = AcademicBook.find("problem-analysis");
+        try {
+            prefs.edit().clear().putString("book:" + unit.id + ":order-v1", "2,1,0")
+                    .putBoolean("success_sound", false).putBoolean("success_motion", false)
+                    .putBoolean(LearningFeedback.PREF_HAPTICS, false).apply();
+            instrumentation.runOnMainSync(() -> {
+                for (boolean cpp : new boolean[]{false, true}) {
+                    var view = new BookCompanionView(isolated, true, cpp, () -> {}, (a,b,c,d) -> {}, unit.id);
+                    var choices = new java.util.ArrayList<Button>();
+                    findChoices(view, unit, choices);
+                    assertEquals(3, choices.size());
+                    var group = (ViewGroup) choices.get(0).getParent();
+                    var reason = (TextView) group.getChildAt(group.getChildCount() - 1);
+                    for (int i = 0; i < choices.size(); i++) {
+                        int id = 2 - i;
+                        assertEquals(unit.options[id], choices.get(i).getText().toString());
+                        choices.get(i).performClick();
+                        assertEquals((id == unit.correct ? "Correct. " : "Review: ") + unit.quizFeedback,
+                                reason.getText().toString());
+                    }
+                }
+            });
+        } finally {
+            prefs.edit().clear().apply();
+        }
+    }
+
     private JSONArray record(SharedPreferences prefs) throws JSONException {
         return new JSONArray(prefs.getString(MixedPractice.KEY, "[]"));
     }

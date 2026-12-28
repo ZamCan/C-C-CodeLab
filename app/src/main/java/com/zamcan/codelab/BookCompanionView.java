@@ -364,9 +364,9 @@ final class BookCompanionView extends FrameLayout {
         TextView reason=Design.text(getContext(),"",14,Design.ink(light),false);
         reason.setVisibility(GONE);
         reason.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        for(int i=0;i<unit.options.length;i++){
-            final int choice=i;
-            Button option=Design.ghost(getContext(),light,unit.options[i]);
+        android.content.SharedPreferences prefs=getContext().getSharedPreferences("academy",Context.MODE_PRIVATE);
+        for(int choice:MixedPractice.order(prefs,"book:"+unit.id,unit.options.length)){
+            Button option=Design.ghost(getContext(),light,unit.options[choice]);
             option.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             option.setMinWidth(0);
             option.setOnClickListener(v->{
@@ -375,7 +375,6 @@ final class BookCompanionView extends FrameLayout {
                 reason.setTextColor(correct?Design.accent(getContext(),light):Design.ink(light));
                 reason.setVisibility(VISIBLE);
                 if(correct&&celebratedUnits.add(unit.id)){
-                    android.content.SharedPreferences prefs=getContext().getSharedPreferences("academy",Context.MODE_PRIVATE);
                     LearningFeedback.celebrate(getContext(),reason,prefs.getBoolean("success_sound",true),
                             prefs.getBoolean("success_motion",true),prefs.getBoolean(LearningFeedback.PREF_HAPTICS,true));
                 }
